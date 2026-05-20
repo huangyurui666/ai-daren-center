@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 达人建联指挥中心</title>
+<style>
+:root{
+  --bg:#f5f5f5;--white:#ffffff;--card:#f8f8f8;
+  --border:#e5e5e5;--border2:#ececec;
+  --text:#1a1a1a;--text2:#999;--text3:#666;
+  --accent:#7c3aed;--accent-light:rgba(124,58,237,.08);--accent-border:rgba(124,58,237,.25);
+  --green:#22c55e;--yellow:#f59e0b;--red:#ef4444;--blue:#3b82f6;
+  --sidebar-w:260px;--sidebar-collapsed:68px;--right-w:420px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:#d4d4d4;border-radius:2px;}::-webkit-scrollbar-track{background:transparent;}
+.app{display:flex;height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:width .25s ease;overflow:visible;z-index:60;position:relative;}
+.sidebar.collapsed{width:var(--sidebar-collapsed);}
+.sb-inner{display:flex;flex-direction:column;height:100%;overflow:hidden;}
+.sb-top{display:flex;align-items:center;padding:16px;gap:10px;height:56px;flex-shrink:0;}
+.sb-logo{width:34px;height:34px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;}
+.sb-logo svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.sb-brand{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;transition:opacity .2s;}
+.sidebar.collapsed .sb-brand{opacity:0;width:0;}
+.sb-toggle{position:absolute;top:16px;right:-14px;width:28px;height:28px;border-radius:8px;background:var(--white);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:70;transition:.15s;box-shadow:0 1px 4px rgba(0,0,0,.06);overflow:visible;}
+.sb-toggle:hover{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.1);}
+.sb-toggle:hover::after{content:'关闭边栏';position:absolute;left:calc(100% + 6px);background:var(--text);color:#fff;padding:4px 10px;border-radius:6px;font-size:11px;white-space:nowrap;}
+.sidebar.collapsed .sb-toggle:hover::after{content:'打开边栏';}
+.sb-toggle svg{width:14px;height:14px;stroke:var(--text3);fill:none;stroke-width:2;transition:transform .25s;}
+.sidebar.collapsed .sb-toggle svg{transform:rotate(180deg);}
+.sb-actions{padding:8px 12px;display:flex;flex-direction:column;gap:2px;flex-shrink:0;}
+.sb-action{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:.12s;white-space:nowrap;font-size:14px;color:var(--text3);border:none;background:none;font-family:inherit;width:100%;text-align:left;}
+.sb-action:hover{background:var(--card);color:var(--text);}
+.sb-action svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0;}
+.sb-action span{overflow:hidden;transition:opacity .2s;}
+.sidebar.collapsed .sb-action span{opacity:0;width:0;}
+.sidebar.collapsed .sb-action{justify-content:center;padding:10px;}
+.sb-section{padding:4px 16px 4px;font-size:11px;color:var(--text2);font-weight:500;white-space:nowrap;overflow:hidden;flex-shrink:0;transition:opacity .2s;}
+.sidebar.collapsed .sb-section{opacity:0;height:0;padding:0;}
+.conv-list{flex:1;overflow-y:auto;padding:4px 8px;}
+.conv-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:.12s;font-size:13px;color:var(--text3);white-space:nowrap;overflow:hidden;}
+.conv-item:hover{background:var(--card);}
+.conv-item.active{background:#f0edff;color:var(--accent);}
+.conv-item .ci-icon{font-size:15px;flex-shrink:0;}
+.conv-item .ci-text{overflow:hidden;text-overflow:ellipsis;flex:1;}
+.conv-item .ci-badge{font-size:9px;padding:1px 6px;border-radius:8px;flex-shrink:0;}
+.conv-item .ci-badge.done{background:rgba(34,197,94,.1);color:var(--green);}
+.conv-item .ci-badge.active-badge{background:var(--accent-light);color:var(--accent);}
+.sidebar.collapsed .conv-item .ci-text,.sidebar.collapsed .conv-item .ci-badge{opacity:0;width:0;}
+.sidebar.collapsed .conv-item{justify-content:center;padding:10px;}
+.agent-tree{max-height:0;overflow:hidden;transition:max-height .3s ease;padding-left:12px;}
+.agent-tree.expanded{max-height:400px;}
+.sidebar.collapsed .agent-tree{display:none;}
+.ag-node{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 20px;border-radius:8px;font-size:12px;cursor:pointer;transition:.12s;color:var(--text2);white-space:nowrap;}
+.ag-node:hover{background:var(--card);color:var(--text);}
+.ag-node.active-agent{color:var(--accent);font-weight:600;background:var(--accent-light);}
+.ag-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.ag-dot.running{background:var(--green);box-shadow:0 0 4px var(--green);}
+.ag-dot.waiting{background:var(--yellow);}
+.ag-dot.done{background:var(--green);}
+.ag-dot.idle{background:#d4d4d4;}
+.ag-status{margin-left:auto;font-size:10px;color:var(--text2);font-weight:400;}
+.sb-bottom{padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0;cursor:pointer;border-radius:0 0 0 0;transition:.12s;position:relative;}
+.sb-bottom:hover{background:var(--card);}
+.sb-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#ff6b6b,#ee5a24);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;flex-shrink:0;}
+.sb-uname{font-size:13px;color:var(--text3);overflow:hidden;transition:opacity .2s;white-space:nowrap;}
+.sidebar.collapsed .sb-uname{opacity:0;width:0;}
+
+/* USER POPUP MENU */
+.user-menu{position:fixed;left:12px;bottom:68px;width:220px;background:var(--white);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.12);z-index:300;overflow:visible;display:none;animation:fadeUp .18s ease;}
+.user-menu.show{display:block;}
+.um-top{padding:14px 16px 12px;border-bottom:1px solid var(--border);border-radius:14px 14px 0 0;overflow:hidden;}
+.um-plan{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.um-plan-label{font-size:12px;font-weight:600;color:var(--text);}
+.um-upgrade{font-size:11px;color:var(--accent);text-decoration:none;font-weight:500;}
+.um-upgrade:hover{text-decoration:underline;}
+.um-credits{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text3);}
+.um-credits-num{font-size:16px;font-weight:700;color:var(--text);}
+.um-body{padding:6px 6px;}
+.um-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-size:13px;color:var(--text);cursor:pointer;transition:.1s;position:relative;}
+.um-item:hover{background:var(--card);}
+.um-item svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0;color:var(--text3);}
+.um-item .um-arrow{margin-left:auto;font-size:11px;color:var(--text2);}
+.um-item.logout{color:var(--red);}
+.um-item.logout svg{color:var(--red);}
+.um-divider{height:1px;background:var(--border);margin:4px 6px;}
+.um-submenu{display:none;flex-direction:column;gap:1px;position:absolute;left:calc(100% + 6px);top:0;width:160px;background:var(--white);border:1px solid var(--border);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.10);padding:6px;z-index:310;animation:fadeUp .15s ease;}
+.um-submenu.show{display:flex;}
+.um-sub-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:12px;color:var(--text3);cursor:pointer;transition:.1s;}
+.um-sub-item:hover{background:var(--card);color:var(--text);}
+.um-sub-item svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0;}
+
+/* MEMORY PANEL */
+.memory-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:400;display:none;align-items:center;justify-content:center;animation:fadein .2s;}
+.memory-overlay.show{display:flex;}
+.memory-panel{background:var(--white);border-radius:18px;width:520px;max-width:calc(100vw - 40px);max-height:85vh;display:flex;flex-direction:column;box-shadow:0 12px 48px rgba(0,0,0,.15);animation:fadeUp .2s ease;}
+.mp-header{display:flex;align-items:flex-start;justify-content:space-between;padding:24px 24px 0;}
+.mp-header-text h2{font-size:18px;font-weight:700;color:var(--text);}
+.mp-header-text p{font-size:12px;color:var(--text2);margin-top:3px;}
+.mp-close{width:32px;height:32px;border-radius:50%;background:var(--card);border:none;font-size:16px;cursor:pointer;color:var(--text3);display:flex;align-items:center;justify-content:center;transition:.12s;flex-shrink:0;}
+.mp-close:hover{background:var(--border);color:var(--text);}
+.mp-body{flex:1;overflow-y:auto;padding:20px 24px;}
+.mp-section{margin-bottom:20px;}
+.mp-section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.mp-section-title svg{width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:2;}
+.mp-field{margin-bottom:10px;}
+.mp-field label{display:block;font-size:11px;font-weight:500;color:var(--text2);margin-bottom:4px;}
+.mp-field input,.mp-field textarea{width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--border);font-size:13px;font-family:inherit;color:var(--text);background:var(--white);outline:none;transition:.15s;}
+.mp-field input:focus,.mp-field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,58,237,.08);}
+.mp-field textarea{resize:vertical;min-height:72px;line-height:1.5;}
+.mp-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
+.mp-cancel{padding:8px 18px;border-radius:9px;border:1px solid var(--border);background:var(--white);font-size:13px;font-family:inherit;cursor:pointer;color:var(--text3);transition:.12s;}
+.mp-cancel:hover{background:var(--card);}
+.mp-save{padding:8px 20px;border-radius:9px;border:none;background:var(--accent);color:#fff;font-size:13px;font-family:inherit;font-weight:600;cursor:pointer;transition:.12s;}
+.mp-save:hover{background:#6d28d9;}
+
+/* MAIN */
+.main-content{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+
+/* HOME */
+.home-view{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 40px 24px;overflow-y:auto;}
+.home-view.hidden{display:none;}
+.home-center{display:flex;flex-direction:column;align-items:center;width:100%;}
+.home-title{font-size:36px;font-weight:800;color:var(--text);margin-bottom:10px;letter-spacing:-.5px;}
+.home-subtitle{font-size:15px;color:var(--text2);margin-bottom:36px;}
+.home-input-box{width:100%;max-width:760px;background:var(--white);border-radius:16px;border:1px solid var(--border);padding:18px 22px 14px;box-shadow:0 1px 8px rgba(0,0,0,.03);transition:.2s;}
+.home-input-box:focus-within{border-color:#ccc;box-shadow:0 4px 16px rgba(0,0,0,.06);}
+.home-textarea{width:100%;border:none;outline:none;font-size:15px;color:var(--text);resize:none;font-family:inherit;min-height:52px;max-height:120px;background:transparent;line-height:1.6;}
+.home-textarea::placeholder{color:#bbb;}
+.home-input-bottom{display:flex;align-items:center;gap:4px;margin-top:10px;}
+.home-icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s;position:relative;color:var(--text3);}
+.home-icon-btn:hover{background:var(--card);border-color:#ccc;color:var(--text);}
+.home-icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.home-icon-btn .icon-tooltip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:4px 10px;border-radius:6px;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s;z-index:10;}
+.home-icon-btn .icon-tooltip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--text);}
+.home-icon-btn:hover .icon-tooltip{opacity:1;}
+.home-shortcut-hint{font-size:11px;color:var(--text2);margin-left:8px;flex:1;white-space:nowrap;}
+.home-send-btn{margin-left:auto;width:38px;height:38px;border-radius:10px;border:none;background:var(--text);color:#fff;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:.12s;}
+.home-send-btn:hover{background:#333;}
+.model-dropdown{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--white);border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.1);padding:4px;display:none;z-index:100;min-width:180px;}
+.model-dropdown.show{display:block;}
+.model-opt{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;font-size:12px;color:var(--text3);cursor:pointer;transition:.1s;white-space:nowrap;}
+.model-opt:hover{background:var(--card);color:var(--text);}
+.model-opt.active{color:var(--accent);font-weight:600;background:var(--accent-light);}
+.model-opt .dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+.voice-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:200;}
+.voice-overlay.show{display:flex;}
+.voice-box{background:var(--white);border-radius:20px;padding:40px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.15);animation:fadeUp .25s ease;}
+.voice-wave{width:80px;height:80px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;animation:voicePulse 1.5s infinite;cursor:pointer;}
+.voice-wave svg{width:36px;height:36px;stroke:#fff;fill:none;stroke-width:2;}
+.voice-tip{font-size:13px;color:var(--text2);margin-bottom:12px;}
+.voice-actions button{padding:8px 20px;border-radius:8px;font-size:12px;border:none;cursor:pointer;font-family:inherit;transition:.12s;margin:0 4px;}
+.voice-cancel{background:var(--card);color:var(--text3);}
+.voice-confirm{background:var(--accent);color:#fff;}
+@keyframes voicePulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,58,237,.3);}50%{transform:scale(1.05);box-shadow:0 0 0 20px rgba(124,58,237,0);}}
+.upload-preview{display:none;margin-top:8px;padding:8px 12px;background:var(--card);border-radius:8px;border:1px solid var(--border2);}
+.upload-preview.show{display:flex;align-items:center;gap:8px;}
+.upload-preview .up-icon{font-size:16px;}
+.upload-preview .up-name{font-size:11px;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.upload-preview .up-close{width:20px;height:20px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:10px;color:var(--text3);border:none;}
+
+/* HOME AGENTS */
+.home-agents{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:32px;max-width:760px;width:100%;}
+.home-agent-card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:20px 16px;text-align:center;cursor:pointer;transition:.2s;position:relative;}
+.home-agent-card:hover{border-color:var(--accent-border);background:#faf8ff;transform:translateY(-2px);box-shadow:0 4px 14px rgba(124,58,237,.08);}
+.ha-icon{font-size:28px;margin-bottom:8px;display:block;}
+.ha-name{font-size:14px;font-weight:600;color:var(--text);}
+.ha-status{font-size:10px;margin-top:4px;padding:2px 8px;border-radius:8px;display:inline-block;}
+.ha-status.done{background:rgba(34,197,94,.1);color:var(--green);}
+.ha-status.confirmed{background:rgba(59,130,246,.1);color:var(--blue);}
+.ha-tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:8px 14px;border-radius:8px;font-size:11px;white-space:normal;width:200px;text-align:center;line-height:1.5;opacity:0;pointer-events:none;transition:.15s;z-index:10;}
+.ha-tooltip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--text);}
+.home-agent-card:hover .ha-tooltip{opacity:1;}
+.ha-desc{font-size:10px;color:var(--text2);margin-top:4px;line-height:1.3;}
+
+/* TIER CARDS */
+.tier-card{padding:10px;border:1px solid var(--border2);border-radius:8px;margin-bottom:6px;background:var(--white);}
+.tier-card .tc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.tier-card .tc-title{font-weight:600;font-size:12px;color:var(--text);}
+.tier-card .tc-pct{font-size:11px;color:var(--accent);font-weight:600;}
+.tier-card .tc-row{display:flex;justify-content:space-between;font-size:10px;color:var(--text2);padding:2px 0;}
+.tier-card .tc-tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:9px;margin:1px 2px;}
+.tier-card .tc-tag.pro{background:rgba(34,197,94,.08);color:var(--green);}
+.tier-card .tc-tag.con{background:rgba(239,68,68,.08);color:var(--red);}
+.tier-actions{display:flex;gap:4px;margin-top:5px;}
+.tier-actions button{padding:3px 8px;border-radius:5px;font-size:9px;border:1px solid var(--border);background:var(--white);color:var(--text3);cursor:pointer;font-family:inherit;transition:.12s;}
+.tier-actions button:hover{border-color:var(--accent);color:var(--accent);}
+
+/* STRATEGY ROWS */
+.strat-row{display:flex;justify-content:space-between;padding:4px 0;font-size:11px;border-bottom:1px solid rgba(0,0,0,.03);}
+.strat-row:last-child{border:none;}
+.strat-row .s-label{color:var(--text2);}
+.strat-row .s-value{font-weight:500;color:var(--text);}
+.strat-pills{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.strat-pill{padding:3px 8px;border-radius:6px;font-size:10px;border:1px solid var(--border);background:var(--white);color:var(--text3);cursor:pointer;transition:.12s;}
+.strat-pill:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light);}
+
+/* EXPAND LOGIC */
+.expand-block{max-height:0;overflow:hidden;transition:max-height .3s ease;}
+.expand-block.open{max-height:400px;}
+.expand-toggle{font-size:10px;color:var(--accent);cursor:pointer;margin-top:4px;display:inline-flex;align-items:center;gap:3px;}
+.expand-toggle:hover{text-decoration:underline;}
+
+/* CHANNEL STATUS */
+.ch-status{display:flex;align-items:center;gap:6px;padding:5px 0;font-size:11px;border-bottom:1px solid rgba(0,0,0,.03);}
+.ch-status:last-child{border:none;}
+.ch-status .ch-name{flex:1;color:var(--text);}
+.ch-status .ch-state{font-size:10px;padding:2px 7px;border-radius:5px;}
+.ch-state.available{background:rgba(34,197,94,.1);color:var(--green);}
+.ch-state.bound{background:rgba(59,130,246,.1);color:var(--blue);}
+.ch-state.pending{background:rgba(245,158,11,.1);color:var(--yellow);}
+
+/* DATA SOURCE */
+.ds-item{display:flex;align-items:center;gap:5px;padding:3px 0;font-size:10px;color:var(--text2);}
+.ds-item .ds-icon{color:var(--green);font-size:12px;}
+
+/* EXPERIENCE BLOCK */
+.exp-block{padding:8px;background:rgba(124,58,237,.04);border-radius:7px;margin-bottom:6px;border:1px solid rgba(124,58,237,.08);}
+.exp-block .exp-title{font-size:11px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.exp-block .exp-text{font-size:10px;color:var(--text3);line-height:1.4;}
+
+/* WORK VIEW */
+.work-view{flex:1;display:none;flex-direction:column;overflow:hidden;}
+.work-view.active{display:flex;}
+.work-topbar{display:none;}
+.wt-title{font-size:14px;font-weight:600;}
+.wt-badge{margin-left:8px;padding:2px 10px;border-radius:10px;font-size:11px;background:var(--accent-light);color:var(--accent);}
+.wt-right{margin-left:auto;display:flex;gap:6px;}
+.wt-btn{padding:5px 12px;border-radius:7px;font-size:12px;border:1px solid var(--border);background:var(--white);color:var(--text3);cursor:pointer;transition:.12s;font-family:inherit;}
+.wt-btn:hover{border-color:#bbb;color:var(--text);}
+.work-body{display:flex;flex:1;overflow:hidden;}
+.chat-col{flex:1;display:flex;flex-direction:column;min-width:0;}
+.chat-header{display:none;}
+.chat-header .ch-icon{font-size:16px;}
+.chat-area{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:12px;background:var(--bg);}
+.msg{display:flex;gap:10px;max-width:85%;animation:fadeUp .25s ease;}
+.msg.user{align-self:flex-end;flex-direction:row-reverse;}
+.msg .avatar{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.msg.ai .avatar{background:#f0f0f0;}
+.msg.user .avatar{background:var(--accent);color:#fff;font-size:12px;font-weight:600;}
+.msg .bubble{padding:11px 15px;border-radius:14px;font-size:13px;line-height:1.7;white-space:pre-wrap;}
+.msg.ai .bubble{background:var(--white);border:1px solid var(--border);color:var(--text);}
+.msg.user .bubble{background:var(--accent);color:#fff;}
+/* TALENT LIST IN BUBBLE */
+.bubble-talent-list{margin-top:10px;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.btl-row{display:flex;align-items:center;padding:6px 12px;font-size:12px;border-bottom:1px solid var(--border2);gap:0;}
+.btl-row:last-child{border-bottom:none;}
+.btl-idx{width:22px;color:var(--text2);font-size:11px;flex-shrink:0;}
+.btl-name{flex:1;font-weight:500;color:var(--text);}
+.btl-platform{width:44px;font-size:10px;color:var(--text2);}
+.btl-fans{width:52px;font-size:11px;color:var(--text3);text-align:right;}
+.btl-more{width:54px;font-size:10px;color:var(--text2);text-align:right;}
+.bubble-smm-row{display:flex;justify-content:flex-end;margin-top:10px;}
+.bubble-smm-btn{padding:5px 14px;border-radius:8px;border:none;background:var(--text);color:#fff;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:.04em;transition:.12s;}
+.bubble-smm-btn:hover{background:#333;}
+.msg .agent-label{font-size:11px;color:var(--accent);margin-bottom:2px;font-weight:600;}
+.plan-card{background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:12px;margin-top:6px;}
+.plan-card h4{font-size:12px;margin-bottom:6px;color:var(--accent);}
+.plan-step{display:flex;gap:8px;padding:5px 0;font-size:12px;color:var(--text3);}
+.plan-step .step-icon{font-size:14px;}
+.plan-step .step-name{color:var(--text);font-weight:600;}
+.chat-input-wrap{padding:12px 24px;background:var(--white);border-top:1px solid var(--border);}
+.chat-input-box{display:flex;gap:8px;align-items:flex-end;}
+.chat-input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 14px;color:var(--text);font-size:13px;resize:none;outline:none;font-family:inherit;min-height:38px;max-height:100px;transition:.15s;}
+.chat-input:focus{border-color:#bbb;}
+.chat-shortcut-hint{font-size:10px;color:var(--text2);text-align:right;padding:2px 4px 0;}
+.send-btn{width:38px;height:38px;border-radius:10px;border:none;background:var(--text);color:#fff;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:.12s;}
+.send-btn:hover{background:#333;}
+
+/* RIGHT PANEL */
+.right-panel{width:var(--right-w);background:var(--white);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:width .25s;}
+.right-panel.collapsed{width:0;border:none;overflow:hidden;}
+.right-header{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;}
+.right-header .rh-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.right-header h3{font-size:14px;font-weight:600;display:none;}
+.right-header .badge{padding:2px 10px;border-radius:10px;font-size:11px;background:var(--accent-light);color:var(--accent);}
+.card-nav{display:flex;gap:4px;flex-wrap:wrap;padding:0;}
+.card-nav .cn-chip{padding:3px 10px;border-radius:10px;font-size:10px;background:var(--card);color:var(--text2);cursor:pointer;border:1px solid var(--border);transition:.15s;white-space:nowrap;}
+.card-nav .cn-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light);}
+.next-step-btn{padding:6px 14px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit;white-space:nowrap;display:none;}
+.next-step-btn:hover{background:#6d28d9;}
+.next-step-btn.show{display:inline-flex;align-items:center;gap:4px;}
+.right-body{flex:1;overflow-y:auto;padding:12px;}
+
+/* MODULE */
+.module{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:13px;margin-bottom:10px;animation:fadeUp .25s ease;position:relative;}
+.module h4{font-size:12px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:5px;}
+.module h4 .icon{font-size:14px;}
+.mod-edit-btn{margin-left:auto;width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.12s;font-size:12px;color:var(--text2);flex-shrink:0;}
+.mod-edit-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light);}
+.module.editing{border-color:var(--accent-border);background:#fdfbff;}
+.module.editing .mod-edit-btn{background:var(--accent);color:#fff;border-color:var(--accent);}
+.mod-confirm-wrap{display:none;justify-content:flex-end;margin-top:10px;gap:6px;}
+.module.editing .mod-confirm-wrap{display:flex;}
+.mod-confirm-btn{padding:6px 16px;border-radius:7px;font-size:11px;border:none;cursor:pointer;font-family:inherit;transition:.12s;}
+.mod-cancel-btn{background:var(--white);border:1px solid var(--border);color:var(--text3);}
+.mod-confirm-btn.primary{background:var(--accent);color:#fff;}
+.mod-confirm-btn.primary:hover{background:#6d28d9;}
+.module-tip{margin-top:8px;padding:7px 9px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.12);border-radius:7px;font-size:11px;color:var(--yellow);line-height:1.4;}
+.info-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;border-bottom:1px solid rgba(0,0,0,.03);}
+.info-row:last-child{border:none;}
+.info-row .label{color:var(--text2);}
+.info-row .value{font-weight:500;color:var(--text);}
+.info-row .value-input{font-weight:500;color:var(--text);border:1px solid var(--accent-border);border-radius:4px;padding:1px 6px;font-size:12px;font-family:inherit;outline:none;background:#fff;width:auto;max-width:140px;text-align:right;}
+.tag{display:inline-block;padding:2px 7px;border-radius:8px;font-size:10px;margin:1px;background:var(--accent-light);color:var(--accent);}
+.tag.green{background:rgba(34,197,94,.1);color:var(--green);}
+.tag.yellow{background:rgba(245,158,11,.1);color:var(--yellow);}
+.tag.red{background:rgba(239,68,68,.1);color:var(--red);}
+.product-card{display:flex;gap:10px;align-items:center;padding:10px;background:var(--white);border-radius:8px;border:1px solid var(--border2);margin-bottom:6px;}
+.product-img{width:46px;height:46px;border-radius:8px;background:linear-gradient(135deg,#e17055,#fdcb6e);display:flex;align-items:center;justify-content:center;font-size:20px;}
+.product-info{font-size:11px;color:var(--text3);}
+.product-info .name{font-weight:600;font-size:12px;margin-bottom:1px;color:var(--text);}
+.progress-bar{width:100%;height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin:5px 0;}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--blue));transition:width .5s;}
+.check-item{display:flex;align-items:center;gap:5px;padding:3px 0;font-size:11px;color:var(--text3);}
+.check-item .ci{width:15px;height:15px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;}
+.check-item .ci.done{background:rgba(34,197,94,.12);color:var(--green);}
+.check-item .ci.pending{background:rgba(245,158,11,.12);color:var(--yellow);}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.stat-card{padding:9px;background:var(--white);border-radius:7px;text-align:center;border:1px solid var(--border2);}
+.stat-card .sv{font-size:16px;font-weight:700;color:var(--accent);}
+.stat-card .sl{font-size:9px;color:var(--text2);margin-top:1px;}
+.scheme-card{padding:10px;border:1px solid var(--border2);border-radius:8px;margin-bottom:5px;cursor:pointer;transition:.12s;background:var(--white);}
+.scheme-card:hover,.scheme-card.selected{border-color:var(--accent);background:var(--accent-light);}
+.scheme-card .sc-title{font-weight:600;font-size:12px;margin-bottom:3px;color:var(--text);}
+.scheme-card .sc-row{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);}
+.letter-preview{background:var(--white);border:1px solid var(--border2);border-radius:8px;padding:10px;margin-bottom:6px;}
+.letter-preview .lp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.letter-preview .lp-name{font-weight:600;font-size:12px;color:var(--text);}
+.letter-preview .lp-body{font-size:11px;color:var(--text2);line-height:1.4;font-style:italic;}
+.ch-badge{display:inline-flex;padding:2px 6px;border-radius:4px;font-size:9px;background:var(--card);color:var(--text2);}
+.review-item{padding:7px;border:1px solid var(--border2);border-radius:6px;margin-bottom:5px;background:var(--white);}
+.review-item .ri-name{font-weight:600;font-size:11px;color:var(--text);margin-bottom:2px;}
+.review-item .ri-issue{font-size:10px;color:var(--red);margin-bottom:2px;}
+.review-item .ri-suggest{font-size:10px;color:var(--text2);}
+.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.act-btn{padding:6px 12px;border-radius:7px;font-size:11px;border:none;cursor:pointer;transition:.12s;font-family:inherit;}
+.act-btn.primary{background:var(--text);color:#fff;}
+.act-btn.primary:hover{background:#333;}
+.act-btn.secondary{background:var(--white);border:1px solid var(--border);color:var(--text3);}
+.data-table{width:100%;border-collapse:collapse;font-size:11px;}
+.data-table th{text-align:left;padding:5px 3px;color:var(--text2);font-weight:500;border-bottom:1px solid var(--border);font-size:10px;}
+.data-table td{padding:5px 3px;border-bottom:1px solid var(--border2);color:var(--text3);}
+.data-table tr:hover td{background:var(--accent-light);}
+.cb{width:14px;height:14px;border-radius:3px;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:8px;flex-shrink:0;}
+.cb.checked{background:var(--accent);border-color:var(--accent);color:#fff;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.typing-dot{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--text2);margin:0 2px;animation:pulse 1s infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+
+/* UPLOAD ROW */
+.upload-row{display:none;gap:0;margin-top:4px;padding:0 0 2px 20px;align-items:center;}
+.upload-row.show{display:flex;}
+.upload-row .ul-input{flex:1;padding:5px 8px;border-radius:6px;border:1px solid var(--border);font-size:10px;font-family:inherit;outline:none;transition:.15s;min-width:0;}
+.upload-row .ul-input:focus{border-color:var(--accent);}
+.upload-row .ul-input::placeholder{color:var(--text2);}
+.upload-row .ul-img-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;margin-left:4px;flex-shrink:0;transition:.12s;color:var(--text2);}
+.upload-row .ul-img-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light);}
+
+/* HISTORY BADGE / FLYWHEEL */
+.hist-badge{display:block;font-size:9px;color:var(--accent);background:rgba(124,58,237,.06);border-radius:4px;padding:2px 6px;margin-top:1px;line-height:1.4;}
+.hist-source{font-size:9px;color:var(--text2);margin-top:4px;padding:4px 8px;background:var(--card);border-radius:6px;line-height:1.5;}
+.reinvest-zone{background:linear-gradient(135deg,rgba(124,58,237,.04),rgba(16,185,129,.04));border:1px dashed var(--accent);border-radius:10px;padding:10px;margin-bottom:8px;}
+.reinvest-zone h5{font-size:11px;font-weight:600;color:var(--accent);margin-bottom:6px;}
+.reinvest-item{display:flex;align-items:center;gap:6px;font-size:10px;padding:4px 0;color:var(--text);}
+.reinvest-item .ri-name{font-weight:600;}
+.reinvest-item .ri-metric{color:var(--green);font-weight:500;}
+.reinvest-item .ri-action{color:var(--accent);font-size:9px;cursor:pointer;}
+.script-lib{background:var(--card);border-radius:8px;padding:8px 10px;margin-top:6px;}
+.script-lib h5{font-size:11px;font-weight:600;color:var(--text);margin-bottom:5px;}
+.script-item{display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border2);font-size:10px;}
+.script-item:last-child{border-bottom:none;}
+.script-item .si-name{font-weight:500;color:var(--text);}
+.script-item .si-rate{color:var(--green);font-weight:600;}
+.script-item .si-count{color:var(--text2);}
+.knowledge-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:4px;}
+.knowledge-table th{text-align:left;padding:4px 6px;color:var(--text2);font-weight:500;font-size:10px;border-bottom:1px solid var(--border);}
+.knowledge-table td{padding:4px 6px;border-bottom:1px solid var(--border2);}
+.knowledge-table .kt-new{color:var(--accent);font-weight:600;}
+.knowledge-table .kt-total{color:var(--text);font-weight:500;}
+.hist-compare{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:500;margin-left:4px;}
+.hist-compare.up{color:var(--green);}
+.hist-compare.down{color:var(--red);}
+.sync-status{display:flex;align-items:center;gap:6px;padding:8px 10px;background:rgba(16,185,129,.06);border-radius:8px;font-size:10px;color:var(--green);margin-bottom:6px;}
+.script-ref{font-size:8px;color:var(--accent);background:rgba(124,58,237,.08);padding:1px 5px;border-radius:3px;cursor:pointer;float:right;}
+
+/* QUICK PROMPTS */
+.quick-prompts{width:100%;max-width:760px;display:flex;align-items:flex-start;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.qp-chip{padding:5px 12px;border-radius:14px;background:#F5F5F5;border:1.5px solid #E8E8E8;font-size:11.5px;color:var(--text);cursor:pointer;white-space:normal;line-height:1.5;text-align:left;transition:background .15s,border-color .15s;font-family:inherit;}
+.qp-chip:hover{background:#EBEBEB;border-color:#ccc;}
+.qp-refresh{flex-shrink:0;padding:5px 10px;border-radius:14px;background:transparent;border:1.5px solid var(--border);font-size:11.5px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:4px;font-family:inherit;white-space:nowrap;transition:color .15s,border-color .15s;}
+.qp-refresh:hover{color:var(--accent);border-color:var(--accent);}
+.qp-refresh .qp-icon{display:inline-block;}
+.qp-refresh.spinning .qp-icon{animation:qpSpin .3s ease forwards;}
+@keyframes qpSpin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+/* TALENT MODAL */
+.talent-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:300;}
+.talent-modal-overlay.show{display:flex;}
+.talent-modal{background:var(--white);border-radius:16px;width:720px;max-width:90vw;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.18);animation:fadeUp .2s ease;}
+.tm-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);}
+.tm-header h3{font-size:15px;font-weight:700;}
+.tm-close{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--text3);transition:.12s;}
+.tm-close:hover{background:var(--card);color:var(--text);}
+.tm-body{flex:1;overflow-y:auto;padding:16px 20px;}
+.tm-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.tm-footer .tm-count{font-size:12px;color:var(--text2);}
+
+/* ===== CASE GALLERY ===== */
+.case-gallery{width:100%;max-width:760px;margin-top:20px;padding-top:0;}
+.case-gallery-label{font-size:11px;font-weight:400;color:var(--text2);margin-bottom:8px;letter-spacing:.01em;}
+.case-scroll{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.case-card{flex-shrink:0;border-radius:10px;overflow:hidden;cursor:pointer;position:relative;transition:.18s;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.case-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.14);}
+.case-poster{height:110px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:8px;}
+.case-poster::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 30%,rgba(0,0,0,.55));border-radius:0;}
+.case-brand-tag{position:absolute;top:6px;left:6px;z-index:2;padding:2px 6px;border-radius:20px;font-size:9px;font-weight:700;color:#fff;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.3);}
+.case-free-tag{position:absolute;top:6px;right:6px;z-index:2;padding:2px 5px;border-radius:20px;font-size:9px;font-weight:700;color:#fff;background:rgba(34,197,94,.75);backdrop-filter:blur(4px);}
+.case-info{position:relative;z-index:2;}
+.case-info-title{font-size:9px;font-weight:700;color:#fff;line-height:1.4;margin-bottom:1px;}
+.case-info-desc{font-size:8px;color:rgba(255,255,255,.75);line-height:1.4;}
+.case-card-footer{background:var(--white);padding:5px 8px;display:flex;align-items:center;justify-content:space-between;}
+.case-card-type{font-size:9px;color:var(--text2);}
+.case-card-cta{font-size:9px;font-weight:700;color:var(--accent);}
+
+/* CASE PREVIEW MODAL */
+.case-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:600;display:none;align-items:center;justify-content:center;animation:fadein .2s;}
+.case-overlay.show{display:flex;}
+.case-preview{background:var(--white);border-radius:20px;width:440px;max-width:calc(100vw - 32px);box-shadow:0 20px 60px rgba(0,0,0,.2);animation:fadeUp .2s ease;overflow:hidden;display:flex;flex-direction:column;}
+.case-preview-poster{height:340px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:28px;}
+.case-preview-poster::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.05) 20%,rgba(0,0,0,.6));}
+.case-preview-close{position:absolute;top:14px;right:14px;z-index:3;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.3);backdrop-filter:blur(4px);border:none;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.12s;}
+.case-preview-close:hover{background:rgba(0,0,0,.5);}
+.case-preview-brand{position:absolute;top:16px;left:20px;z-index:3;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;color:#fff;background:rgba(255,255,255,.2);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.3);}
+.case-preview-info{position:relative;z-index:2;}
+.case-preview-label{font-size:11px;color:rgba(255,255,255,.75);margin-bottom:6px;}
+.case-preview-title{font-size:20px;font-weight:800;color:#fff;line-height:1.35;margin-bottom:8px;}
+.case-preview-desc{font-size:12px;color:rgba(255,255,255,.85);line-height:1.6;}
+.case-preview-body{padding:20px 24px 24px;}
+.case-preview-features{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;}
+.case-preview-feature{padding:4px 12px;border-radius:20px;background:var(--card);border:1px solid var(--border);font-size:11px;color:var(--text3);}
+.case-preview-btn{width:100%;padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:.15s;letter-spacing:.02em;}
+.case-preview-btn:hover{background:#6d28d9;transform:translateY(-1px);box-shadow:0 4px 16px rgba(124,58,237,.35);}
+
+/* ===== COMMUNITY MODAL ===== */
+.comm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;display:none;align-items:flex-start;justify-content:center;padding-top:40px;animation:fadein .2s;}
+.comm-overlay.show{display:flex;}
+.comm-modal{background:#f7f5ff;border-radius:20px;width:900px;max-width:calc(100vw - 40px);height:80vh;display:flex;flex-direction:column;box-shadow:0 16px 60px rgba(0,0,0,.18);animation:fadeUp .2s ease;overflow:hidden;}
+.comm-header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px 0;}
+.comm-title{font-size:22px;font-weight:800;color:var(--text);}
+.comm-close{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.07);border:none;font-size:18px;cursor:pointer;color:var(--text3);display:flex;align-items:center;justify-content:center;transition:.12s;}
+.comm-close:hover{background:rgba(0,0,0,.14);color:var(--text);}
+.comm-banner{margin:10px 28px 0;background:linear-gradient(90deg,#f0edff,#e8f4ff);border-radius:10px;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;font-size:12px;}
+.comm-banner-text{color:var(--accent);font-weight:500;}
+.comm-banner-close{background:none;border:none;font-size:14px;color:var(--text2);cursor:pointer;padding:0 4px;}
+.comm-tabs{display:flex;gap:0;padding:14px 28px 0;border-bottom:1px solid var(--border);background:#f7f5ff;}
+.comm-tab{padding:8px 16px;font-size:14px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.12s;white-space:nowrap;}
+.comm-tab.active{color:var(--text);font-weight:600;border-bottom-color:var(--text);}
+.comm-tab:hover:not(.active){color:var(--text);}
+.comm-toolbar{display:flex;align-items:center;gap:10px;padding:14px 28px;}
+.comm-cats{display:flex;gap:8px;flex:1;flex-wrap:wrap;}
+.comm-cat{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--white);font-size:12px;color:var(--text3);cursor:pointer;transition:.12s;white-space:nowrap;}
+.comm-cat.active{background:var(--text);color:#fff;border-color:var(--text);}
+.comm-cat:hover:not(.active){border-color:#bbb;color:var(--text);}
+.comm-search{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:5px 12px;background:var(--white);}
+.comm-search input{border:none;outline:none;font-size:12px;font-family:inherit;width:130px;color:var(--text);}
+.comm-search svg{width:14px;height:14px;stroke:var(--text2);fill:none;stroke-width:2;flex-shrink:0;}
+.comm-post-btn{padding:7px 16px;border-radius:8px;border:none;background:var(--text);color:#fff;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;transition:.12s;}
+.comm-post-btn:hover{background:#333;}
+.comm-body{flex:1;overflow-y:auto;padding:0 28px 20px;}
+.comm-post{background:var(--white);border-radius:14px;padding:18px 20px;margin-bottom:12px;cursor:pointer;transition:.15s;border:1px solid transparent;}
+.comm-post:hover{border-color:var(--border);box-shadow:0 2px 12px rgba(0,0,0,.05);}
+.comm-post-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.comm-pin{display:inline-flex;align-items:center;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;background:#e8f4ff;color:#3b82f6;border:1px solid rgba(59,130,246,.2);}
+.comm-new{display:inline-flex;align-items:center;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(124,58,237,.1);color:var(--accent);border:1px solid rgba(124,58,237,.2);}
+.comm-post-title{font-size:15px;font-weight:700;color:var(--text);line-height:1.4;}
+.comm-post-body{font-size:13px;color:var(--text3);line-height:1.6;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.comm-post-meta{display:flex;align-items:center;gap:12px;font-size:11px;color:var(--text2);}
+.comm-meta-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:var(--card);color:var(--text3);}
+.comm-meta-tag svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;}
+.comm-author{display:flex;align-items:center;gap:5px;}
+.comm-author-avatar{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:600;}
+.comm-stat{display:flex;align-items:center;gap:3px;}
+.comm-stat svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sidebar" id="sidebar">
+  <div class="sb-toggle" onclick="toggleSidebar()">
+    <svg viewBox="0 0 24 24" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+  </div>
+  <div class="sb-inner">
+  <div class="sb-top">
+    <div class="sb-logo" onclick="goHome()"><svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h6v-5h2v5h6v-8h3L12 3z"/></svg></div>
+    <span class="sb-brand">达人建联</span>
+  </div>
+  <div class="sb-actions">
+    <button class="sb-action" onclick="createNewTask()">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>新建任务</span>
+    </button>
+    <button class="sb-action">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>搜索聊天</span>
+    </button>
+    <button class="sb-action" onclick="openCommunity()">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>交流社区</span>
+    </button>
+  </div>
+  <div class="sb-section">最近任务</div>
+  <div class="conv-list" id="convList">
+    <div class="conv-item active" onclick="loadConvBoss('sheglam')" id="conv-sheglam">
+      <span class="ci-icon">&#128132;</span>
+      <span class="ci-text">Sheglam 泰国投放口红</span>
+      <span class="ci-badge done">已完成</span>
+    </div>
+    <div class="agent-tree expanded" id="agentTree-sheglam">
+      <div class="ag-node" data-agent="goal" data-conv="sheglam" onclick="switchAgent('goal','sheglam')"><span class="ag-dot done"></span><span>目标设定</span><span class="ag-status">已完成</span></div>
+      <div class="ag-node" data-agent="match" data-conv="sheglam" onclick="switchAgent('match','sheglam')"><span class="ag-dot done"></span><span>达人匹配与搜索</span><span class="ag-status">已完成</span></div>
+      <div class="ag-node" data-agent="invite" data-conv="sheglam" onclick="switchAgent('invite','sheglam')"><span class="ag-dot done"></span><span>邀约执行</span><span class="ag-status">已完成</span></div>
+      <div class="ag-node" data-agent="track" data-conv="sheglam" onclick="switchAgent('track','sheglam')"><span class="ag-dot done"></span><span>跟踪与复盘</span><span class="ag-status">已完成</span></div>
+    </div>
+  </div>
+  <div class="sb-bottom" onclick="toggleUserMenu(event)">
+    <div class="sb-avatar">S</div>
+    <span class="sb-uname">Sheglam</span>
+  </div>
+  </div>
+</div>
+
+<!-- USER POPUP MENU -->
+<div class="user-menu" id="userMenu">
+  <div class="um-top">
+    <div class="um-plan">
+      <span class="um-plan-label">免费版</span>
+      <a href="#" class="um-upgrade" onclick="closeUserMenu();return false;">升级订阅</a>
+    </div>
+    <div class="um-credits">
+      <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#f59e0b;fill:none;stroke-width:2;flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      <span class="um-credits-num">1,000</span>
+      <span>可用积分</span>
+    </div>
+  </div>
+  <div class="um-body">
+    <div class="um-item" onclick="closeUserMenu()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 1 0 4.93 19.07M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      设置
+    </div>
+    <div class="um-item" onclick="openMemoryPanel()">
+      <svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+      记忆
+    </div>
+    <div class="um-item" onclick="toggleHelpSubmenu(this)" style="position:relative;">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor" stroke="none"/></svg>
+      帮助与反馈
+      <span class="um-arrow" id="helpArrow">›</span>
+      <div class="um-submenu" id="helpSubmenu">
+        <div class="um-sub-item" onclick="closeUserMenu()">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          问题反馈
+        </div>
+        <div class="um-sub-item" onclick="window.open('https://ku.baidu-int.com/knowledge/HFVrC7hq1Q/pKzJfZczuc/xtRsy_uTcR/GHOCkR_vE0t5Sw','_blank');closeUserMenu();">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          使用文档
+        </div>
+        <div class="um-sub-item" onclick="closeUserMenu()">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          加入群聊
+        </div>
+      </div>
+    </div>
+    <div class="um-divider"></div>
+    <div class="um-item logout" onclick="closeUserMenu()">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      退出登录
+    </div>
+  </div>
+</div>
+
+<!-- MEMORY PANEL -->
+<div class="memory-overlay" id="memoryOverlay" onclick="if(event.target===this)closeMemoryPanel()">
+  <div class="memory-panel">
+    <div class="mp-header">
+      <div class="mp-header-text">
+        <h2>记忆</h2>
+        <p>通过对话，Agent 可以慢慢了解你，成为最懂你的伙伴</p>
+      </div>
+      <button class="mp-close" onclick="closeMemoryPanel()">×</button>
+    </div>
+    <div class="mp-body">
+      <div class="mp-section">
+        <div class="mp-section-title">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          基本信息
+        </div>
+        <div class="mp-field"><label>公司名称</label><input type="text" id="mem-company" placeholder="如 SHEGLAM"></div>
+        <div class="mp-field"><label>专注行业</label><input type="text" id="mem-industry" placeholder="如 美妆、护肤、彩妆"></div>
+        <div class="mp-field"><label>偏好达人</label><input type="text" id="mem-talent" placeholder="如 美妆中腰部、生活方式类"></div>
+        <div class="mp-field"><label>全年预算</label><input type="text" id="mem-budget" placeholder="如 $500,000"></div>
+      </div>
+      <div class="mp-section">
+        <div class="mp-section-title">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          Agent 人格设定
+        </div>
+        <div class="mp-field"><label>姓名</label><input type="text" id="mem-name" placeholder="给 Agent 起个名字"></div>
+        <div class="mp-field"><label>语言风格</label><input type="text" id="mem-style" placeholder="如 专业简洁、亲切活泼"></div>
+        <div class="mp-field"><label>理念</label><textarea id="mem-philosophy" placeholder="如 真诚地帮助，而非形式化地帮助"></textarea></div>
+      </div>
+    </div>
+    <div class="mp-footer">
+      <button class="mp-cancel" onclick="closeMemoryPanel()">取消</button>
+      <button class="mp-save" onclick="saveMemory()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="main-content">
+  <!-- HOME -->
+  <div class="home-view" id="homeView">
+    <div class="home-center">
+      <div class="home-title">AI 达人建联指挥中心</div>
+      <div class="home-subtitle">你的 AI 达人 BD 团队，从目标制定到投放复盘全流程自动化</div>
+      <div class="home-input-box">
+        <textarea class="home-textarea" id="homeInput" placeholder="告诉我，你想投放什么？" rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();homeSubmit();}"></textarea>
+        <div id="homeUploadPreview" class="upload-preview"><span class="up-icon">&#128206;</span><span class="up-name" id="homeFileName"></span><button class="up-close" onclick="clearHomeUpload()">&times;</button></div>
+        <div class="home-input-bottom">
+          <div class="home-icon-btn" onclick="document.getElementById('fileUpload').click()"><span class="icon-tooltip">上传附件</span><svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg></div>
+          <div class="home-icon-btn" onclick="document.getElementById('imgUpload').click()"><span class="icon-tooltip">上传图片</span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div class="home-icon-btn" onclick="openVoice()"><span class="icon-tooltip">语音输入</span><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>
+          <div class="home-icon-btn" id="modelBtn" onclick="toggleModelDropdown(event)"><span class="icon-tooltip">模型切换</span><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <div class="model-dropdown" id="modelDropdown">
+              <div class="model-opt active" onclick="selectModel(this,'Claude Sonnet 4.6')"><span class="dot"></span>Claude Sonnet 4.6</div>
+              <div class="model-opt" onclick="selectModel(this,'GPT-4o')"><span class="dot"></span>GPT-4o</div>
+              <div class="model-opt" onclick="selectModel(this,'DeepSeek V3')"><span class="dot"></span>DeepSeek V3</div>
+            </div>
+          </div>
+          <span class="home-shortcut-hint">Shift+Enter 换行 | Enter 发送</span>
+          <button class="home-send-btn" onclick="homeSubmit()">&#10148;</button>
+        </div>
+      </div>
+      <div class="quick-prompts" id="quickPrompts"></div>
+      <!-- CASE GALLERY -->
+      <div class="case-gallery" id="caseGallery">
+        <div class="case-gallery-label">免费复刻成功案例</div>
+        <div class="case-scroll" id="caseScroll"></div>
+      </div>
+    </div>
+  </div>
+
+<!-- CASE PREVIEW MODAL -->
+<div class="case-overlay" id="caseOverlay" onclick="if(event.target===this)closeCasePreview()">
+  <div class="case-preview" id="casePreview">
+    <div class="case-preview-poster" id="casePreviewPoster">
+      <button class="case-preview-close" onclick="closeCasePreview()">×</button>
+      <div class="case-preview-brand" id="casePreviewBrand"></div>
+      <div class="case-preview-info">
+        <div class="case-preview-label" id="casePreviewLabel"></div>
+        <div class="case-preview-title" id="casePreviewTitle"></div>
+        <div class="case-preview-desc" id="casePreviewDesc"></div>
+      </div>
+    </div>
+    <div class="case-preview-body">
+      <div class="case-preview-features" id="casePreviewFeatures"></div>
+      <button class="case-preview-btn" id="casePreviewBtn" onclick="onCaseGenerate()">🚀 免费生成我的海报</button>
+    </div>
+  </div>
+</div>
+
+  <!-- WORK VIEW -->
+  <div class="work-view" id="workView">
+    <div class="work-topbar">
+      <span class="wt-title" id="workTitle">Sheglam 泰国投放口红</span>
+      <span class="wt-badge" id="workBadge">已完成</span>
+      <div class="wt-right">
+        <button class="wt-btn" onclick="goHome()">&#8962; 首页</button>
+        <span style="font-weight:700;font-size:13px;color:var(--text);cursor:pointer;padding:5px 4px;">Show me more</span>
+      </div>
+    </div>
+    <div class="work-body">
+      <div class="chat-col">
+        <div class="chat-header" id="chatHeader"><span class="ch-icon">&#128188;</span> <span id="chatAgentName">小助手</span></div>
+        <div class="chat-area" id="chatArea"></div>
+        <div class="chat-input-wrap"><div class="chat-input-box">
+          <textarea class="chat-input" id="chatInput" placeholder="输入消息..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+          <button class="send-btn" onclick="sendMessage()">&#10148;</button>
+        </div><div class="chat-shortcut-hint">Shift+Enter 换行 | Enter 发送</div></div>
+      </div>
+      <div class="right-panel" id="rightPanel">
+        <div class="right-header"><div class="rh-top"><span style="font-weight:800;font-size:13px;color:var(--text);letter-spacing:.04em;margin-right:auto;">SHOW ME MORE</span><span class="badge" id="rightBadge" style="display:none;">概览</span><button class="next-step-btn" id="nextStepBtn" onclick="onNextStep()">确认，进行下一步 ▸</button></div><h3 id="rightTitle">任务概览</h3><div class="card-nav" id="cardNav"></div></div>
+        <div class="right-body" id="rightBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<input type="file" id="fileUpload" style="display:none" onchange="handleFileUpload(this)" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip">
+<input type="file" id="imgUpload" style="display:none" onchange="handleImgUpload(this)" accept="image/*">
+<div class="voice-overlay" id="voiceOverlay"><div class="voice-box">
+  <div class="voice-wave" onclick="toggleRecording()"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>
+  <div class="voice-tip" id="voiceTip">点击开始录音</div>
+  <div class="voice-actions"><button class="voice-cancel" onclick="closeVoice()">取消</button><button class="voice-confirm" onclick="confirmVoice()">发送</button></div>
+</div></div>
+<!-- TALENT MODAL -->
+<div class="talent-modal-overlay" id="talentModal" onclick="if(event.target===this)closeTalentModal()">
+  <div class="talent-modal">
+    <div class="tm-header"><h3>&#128101; 达人列表（完整）</h3><button class="tm-close" onclick="closeTalentModal()">&times;</button></div>
+    <div class="tm-body" id="talentModalBody"></div>
+    <div class="tm-footer"><span class="tm-count" id="tmCount">已选 3 / 87 位</span><div class="actions"><button class="act-btn secondary" onclick="closeTalentModal()">关闭</button><button class="act-btn primary" onclick="closeTalentModal()">确认选择</button></div></div>
+  </div>
+</div>
+<script>
+/* ========== STATE ========== */
+let currentConv='sheglam', currentAgent='boss', selectedModel='Claude Sonnet 4.6', isRecording=false, taskCounter=0;
+const AN={goal:'目标设定',match:'达人匹配与搜索',invite:'邀约执行',track:'跟踪与复盘'};
+const AI_ICON={boss:'&#128188;',goal:'&#127919;',match:'&#128269;',invite:'&#9993;',track:'&#128200;'};
+
+/* ========== CHAT DB: chatDB[conv][agentOrBoss] = [{type,text,agent,extra}] ========== */
+const chatDB={};
+function H(c,a){if(!chatDB[c])chatDB[c]={};if(!chatDB[c][a])chatDB[c][a]=[];return chatDB[c][a];}
+
+/* ========== TASK CONTEXT: per-conv extracted info ========== */
+const taskCtx={};
+function ctx(c){if(!taskCtx[c])taskCtx[c]={market:'未指定',product:'未指定',budget:'未指定',period:'14 天',audience:'18-30 岁女性',category:'美妆'};return taskCtx[c];}
+
+/* Parse user input to extract context */
+function parseInput(text,c){
+  const t=ctx(c);
+  const old=JSON.stringify(t);
+  const markets={'泰国':'泰国','马来西亚':'马来西亚','马拉西亚':'马来西亚','大马':'马来西亚','印尼':'印尼','印度尼西亚':'印尼','越南':'越南','日本':'日本','韩国':'韩国','美国':'美国','英国':'英国','新加坡':'新加坡','菲律宾':'菲律宾','印度':'印度','巴西':'巴西','中东':'中东','欧洲':'欧洲','东南亚':'东南亚','墨西哥':'墨西哥','沙特':'沙特','阿联酋':'阿联酋','土耳其':'土耳其','埃及':'埃及','尼日利亚':'尼日利亚','南非':'南非','澳洲':'澳洲','澳大利亚':'澳洲','加拿大':'加拿大','法国':'法国','德国':'德国','意大利':'意大利','西班牙':'西班牙','俄罗斯':'俄罗斯','柬埔寨':'柬埔寨','缅甸':'缅甸','老挝':'老挝','台湾':'台湾','香港':'香港'};
+  for(const[k,v]of Object.entries(markets)){if(text.includes(k)){t.market=v;break;}}
+  const prodMatch=text.match(/投放(.{1,10}?)(?:[，,。\s]|$)/);if(prodMatch)t.product=prodMatch[1].replace(/新品/,'').trim()||t.product;
+  if(text.includes('口红'))t.product='口红';if(text.includes('唇釉'))t.product='唇釉';if(text.includes('面膜'))t.product='面膜';if(text.includes('精华'))t.product='精华';if(text.includes('粉底'))t.product='粉底';if(text.includes('眼影'))t.product='眼影';if(text.includes('腮红'))t.product='腮红';if(text.includes('防晒'))t.product='防晒霜';
+  const budgetMatch=text.match(/预算\s*(\d[\d,.]*\s*[万千]?)/);if(budgetMatch){let b=budgetMatch[1];if(b.includes('万'))b='¥'+parseFloat(b)*10000;else if(b.includes('千'))b='¥'+parseFloat(b)*1000;else b='¥'+b;t.budget=b.replace(/,/g,'');}
+  const brandMatch=text.match(/(sheglam|Sheglam|SHEGLAM|花西子|完美日记)/i);if(brandMatch)t.brand=brandMatch[1];
+  /* period */
+  const periodMatch=text.match(/(?:周期|投放|改[成为]?)\s*(\d+)\s*(天|周|个月|月)/);
+  if(periodMatch)t.period=periodMatch[1]+' '+periodMatch[2];
+  /* audience */
+  const ageMatch=text.match(/(\d{1,2})\s*[-~到至]\s*(\d{1,2})\s*岁/);
+  if(ageMatch)t.audience=ageMatch[1]+'-'+ageMatch[2]+' 岁'+(text.includes('男')?' 男性':' 女性');
+  if(/男性|男生/.test(text)&&!/女/.test(text))t.audience=t.audience.replace(/女性/,'男性');
+  /* category */
+  if(text.includes('美妆'))t.category='美妆';if(text.includes('护肤'))t.category='护肤';if(text.includes('食品'))t.category='食品';if(text.includes('服装'))t.category='服装';if(text.includes('3C'))t.category='3C数码';if(text.includes('家居'))t.category='家居';
+  /* price */
+  const priceMatch=text.match(/(?:售价|价格|定价)\s*[$¥￥]?\s*(\d[\d,.]*)/);if(priceMatch)t.price='$'+priceMatch[1];
+  /* margin */
+  const marginMatch=text.match(/毛利率?\s*(\d+)\s*%/);if(marginMatch)t.margin=marginMatch[1]+'%';
+  /* channels */
+  if(/tiktok/i.test(text))t.channels=(t.channels||'')+'TikTok ';if(/ins|instagram/i.test(text))t.channels=(t.channels||'')+'Instagram ';if(/youtube/i.test(text))t.channels=(t.channels||'')+'YouTube ';
+  const changed=JSON.stringify(t)!==old;
+  t._lastChanged=changed;
+  return t;
+}
+
+/* ========== TALENT LIST BUBBLE HELPER ========== */
+const TALENT_LIST=[
+  {n:'Anna Beauty',p:'TikTok',f:'8.2万'},
+  {n:'Mint Makeup',p:'Instagram',f:'3.1万'},
+  {n:'Ploy Beauty',p:'TikTok',f:'5.6万'},
+  {n:'Belle Skin',p:'TikTok',f:'12万'},
+  {n:'Nook Glam',p:'TikTok',f:'2.3万'},
+  {n:'Pim Beauty',p:'Instagram',f:'6.8万'},
+  {n:'Joy Cosmetic',p:'TikTok',f:'1.9万'},
+  {n:'Fern Makeup',p:'TikTok',f:'4.4万'},
+  {n:'Lada Glow',p:'Instagram',f:'3.7万'},
+  {n:'Bee Lipsync',p:'TikTok',f:'9.1万'},
+  {n:'Nam Colorist',p:'TikTok',f:'1.5万'},
+  {n:'Kade Beauty',p:'Instagram',f:'7.2万'},
+  {n:'Mink Makeup',p:'TikTok',f:'2.8万'},
+  {n:'Tuk Skincare',p:'TikTok',f:'3.3万'},
+  {n:'Oam Beauty',p:'Instagram',f:'5.5万'},
+];
+function talentListBubble(total,selected){
+  total=total||87;selected=selected||30;
+  let rows=TALENT_LIST.map((t,i)=>'<div class="btl-row"><span class="btl-idx">'+(i+1)+'</span><span class="btl-name">'+t.n+'</span><span class="btl-platform">'+t.p+'</span><span class="btl-fans">'+t.f+'</span></div>').join('');
+  return '搜索完成！已找到 <b>'+total+' 位</b>匹配达人，默认选中 <b>'+selected+' 位</b>高匹配：'+
+    '<div class="bubble-talent-list">'+rows+'<div class="btl-row" style="justify-content:center;color:var(--text2);font-size:11px;">···还有 '+(total-TALENT_LIST.length)+' 位</div></div>'+
+    '<div class="bubble-smm-row"><button class="bubble-smm-btn" onclick="updateRightPanelForAgent(\'match\',currentConv)">SHOW ME MORE</button></div>';
+}
+
+/* ========== PRE-POPULATE SHEGLAM ========== */
+function initSheglam(){
+  const c='sheglam';
+  taskCtx[c]={market:'泰国',product:'水光唇釉 03 号',budget:'¥20,000',period:'14 天',audience:'18-30 岁女性',category:'美妆',brand:'Sheglam'};
+  chatDB[c]={
+    boss:[
+      {type:'user',text:'我是 Sheglam，想在泰国投放新品口红，预算 2 万，帮我找达人并建联。'},
+      {type:'ai',agent:'boss',text:'收到！正在为你拆解任务。',extra:'<div class="plan-card"><h4>任务拆解 Plan</h4><div class="plan-step"><span class="step-icon">&#127919;</span><div><span class="step-name">1. 目标设定</span> — 确认投放目标</div></div><div class="plan-step"><span class="step-icon">&#128269;</span><div><span class="step-name">2. 达人匹配与搜索</span> — 画像+搜索</div></div><div class="plan-step"><span class="step-icon">&#9993;</span><div><span class="step-name">3. 邀约执行</span> — 生成邀约并发送</div></div><div class="plan-step"><span class="step-icon">&#128200;</span><div><span class="step-name">4. 跟踪与复盘</span> — 追踪 ROI</div></div></div>'},
+      {type:'ai',agent:'boss',text:'任务已拆解完毕，现在进入目标设定。'}
+    ],
+    goal:[
+      {type:'ai',agent:'goal',text:'你好！小助手为你服务 🎯\n\n我已读取任务信息。让我来确认投放目标：\n\n你这次是想重点推某一个商品，还是整体品牌曝光？'},
+      {type:'user',text:'先推一款唇釉，就是我们新出的水光唇釉 03 号'},
+      {type:'ai',agent:'goal',text:'好的，单品投放确认！我来帮你梳理：\n\n· 商品：水光唇釉 03 号\n· 售价：$12.99\n· 目标市场：泰国\n\n你的投放预算大概多少？周期多长？'},
+      {type:'user',text:'预算 2 万人民币，周期两周'},
+      {type:'ai',agent:'goal',text:'收到！我已生成投放目标和预算拆解：\n\n📋 投放目标\n· 市场：泰国 · 品类：美妆（唇釉）\n· 人群：18-30 岁女性 · 周期：14 天\n\n💰 预算拆解（总 ¥20,000）\n· 样品费 ¥4,000 · 佣金池 ¥8,000\n· 激励金 ¥3,000 · 广告费 ¥4,000 · 预留 ¥1,000\n\n📈 GMV 预估：标准方案 ¥55,000（ROI 2.75x）\n\n请查看右侧工作台确认方案。'},
+      {type:'user',text:'标准方案就行，确认'},
+      {type:'ai',agent:'goal',text:'目标已确认！✅ 已锁定标准方案：预算 ¥20,000，目标 GMV ¥55,000。\n信息已同步，进入达人匹配与搜索。'}
+    ],
+    match:[
+      {type:'ai',agent:'match',text:'你好，小助手为你服务 🔍\n\n我已读取目标设定确认的信息：Sheglam 水光唇釉 03 号 / 泰国市场 / 预算 ¥20,000\n\n建议优先找「本地平价美妆测评达人」和「日常妆容类达人」。右侧展示了画像和分层策略。'},
+      {type:'user',text:'可以，不过我想多找一些直播型的达人'},
+      {type:'ai',agent:'match',text:'收到！已调整分层策略：\n· 腰部带货：40% · 长尾测评：25%\n· 直播型：25%（⬆️）· 种草型：10%\n\n正在搜索达人...'},
+      {type:'ai',agent:'match',text:talentListBubble(87,30)},
+      {type:'user',text:'Anna Beauty 和 Ploy Beauty 不错，Belle Skin 互动率太低去掉'},
+      {type:'ai',agent:'match',text:'已调整：\n✅ 保留 Anna Beauty（8.2万粉，互动5.8%）\n✅ 保留 Ploy Beauty（5.6万粉，互动6.2%）\n❌ 移除 Belle Skin\n\n最终 29 位，转交邀约执行。'}
+    ],
+    invite:[
+      {type:'ai',agent:'invite',text:'你好，小助手为你服务 ✉\n\n已收到 29 位达人名单。可用渠道：\n✅ TikTok 站内信 ✅ Email\n⚠️ Instagram DM（待授权）⚠️ Line（建议授权）'},
+      {type:'user',text:'IG 先不管了，Line 我授权好了'},
+      {type:'ai',agent:'invite',text:'Line 已授权 ✅\n\n已为 29 位达人生成个性化邀约：\n· TikTok：18 封 · Email：6 封 · Line：5 封\n\n右侧可预览文案。'},
+      {type:'user',text:'语气可以再活泼一点'},
+      {type:'ai',agent:'invite',text:'已调整！示例：\n"Hi Anna! 🌟 看了你最近的唇彩测评超心动！我们 Sheglam 刚出了一款水光唇釉，质地超绝～想寄给你试试看？"\n\n全部 29 封已更新。'},
+      {type:'user',text:'好，发送'},
+      {type:'ai',agent:'invite',text:'邀约已全部发送！📨\n· TikTok 18封 ✅ · Email 6封 ✅ · Line 5封 ✅\n\n已绑定追踪码，跟踪与复盘将自动监控。'}
+    ],
+    track:[
+      {type:'ai',agent:'track',text:'你好，小助手为你服务 📈\n\n邀约已发出 72h，最新数据：\n· 同意：12 位 · 询问佣金：5 位\n· 只要样品：3 位 · 未回复：9 位\n\n已安排寄样给 12 位达人。'},
+      {type:'user',text:'询问佣金的 5 位怎么办？'},
+      {type:'ai',agent:'track',text:'分析如下：\n· 3 位要求 20% → 可接受\n· 1 位要求 35% → 偏高，还价 25%\n· 1 位要求固定费 $200 → 建议拒绝\n\n按建议处理？'},
+      {type:'user',text:'按建议处理'},
+      {type:'ai',agent:'track',text:'已处理！\n✅ 3位 20% 已确认 🔄 1位还价中 ❌ 1位已婉拒\n\n质检：5 条视频中 3 条通过，2 条需修改。已发送提醒。'},
+      {type:'ai',agent:'track',text:'📊 阶段性 ROI：\n· 合作中 15 位 · 已发布 8 条\n· 预估 GMV ¥48,000（87%）· ROI 2.1x\n\n还剩 4 天，预计可达 ¥55K 目标。'}
+    ]
+  };
+}
+initSheglam();
+
+/* ========== RENDER ========== */
+function renderChat(conv,agent){
+  const area=document.getElementById('chatArea');area.innerHTML='';
+  const hist=H(conv,agent);
+  hist.forEach(m=>{
+    const d=document.createElement('div');d.className='msg '+m.type;
+    const a=m.agent||agent;
+    let av=m.type==='user'?'S':(AI_ICON[a]||'&#129302;');
+    let lbl=m.type==='ai'?'<div class="agent-label">'+'小助手'+'</div>':'';
+    const isHtml=/<[a-z][\s\S]*>/i.test(m.text);
+    const bs=isHtml?'white-space:normal;':'';
+    d.innerHTML='<div class="avatar">'+av+'</div><div>'+lbl+'<div class="bubble" style="'+bs+'">'+m.text+(m.extra||'')+'</div></div>';
+    area.appendChild(d);
+  });
+  area.scrollTop=area.scrollHeight;
+  // header
+  const isB=(agent==='boss');
+  document.getElementById('chatAgentName').textContent='小助手';
+  document.getElementById('chatHeader').querySelector('.ch-icon').innerHTML=AI_ICON[agent]||AI_ICON.boss;
+}
+
+function addMsgLive(type,text,agent,extra){
+  const msg={type,text,agent:agent||null,extra:extra||''};
+  H(currentConv,currentAgent).push(msg);
+  const area=document.getElementById('chatArea'),d=document.createElement('div');d.className='msg '+type;
+  const a=agent||currentAgent;
+  let av=type==='user'?'S':(AI_ICON[a]||'&#129302;');
+  let lbl=type==='ai'?'<div class="agent-label">'+'小助手'+'</div>':'';
+  const isHtml=/<[a-z][\s\S]*>/i.test(text);
+  const bubbleStyle=isHtml?'white-space:normal;':'';
+  d.innerHTML='<div class="avatar">'+av+'</div><div>'+lbl+'<div class="bubble" style="'+bubbleStyle+'">'+text+(extra||'')+'</div></div>';
+  area.appendChild(d);area.scrollTop=area.scrollHeight;return d;
+}
+function addTyping(a){
+  const area=document.getElementById('chatArea'),d=document.createElement('div');d.className='msg ai';d.id='typing';
+  let av=AI_ICON[a]||AI_ICON.boss;
+  let lbl='<div class="agent-label">'+'小助手'+'</div>';
+  d.innerHTML='<div class="avatar">'+av+'</div><div>'+lbl+'<div class="bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div></div>';
+  area.appendChild(d);area.scrollTop=area.scrollHeight;
+}
+function removeTyping(){const t=document.getElementById('typing');if(t)t.remove();}
+
+/* ========== SIDEBAR ========== */
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('collapsed');}
+
+/* ========== NAVIGATION ========== */
+function goHome(){document.getElementById('homeView').style.display='';document.getElementById('workView').classList.remove('active');}
+function goWork(conv,agent){
+  document.getElementById('homeView').style.display='none';
+  document.getElementById('workView').classList.add('active');
+  currentConv=conv;currentAgent=agent;
+  document.querySelectorAll('.conv-item').forEach(c=>c.classList.remove('active'));
+  const ci=document.getElementById('conv-'+conv);if(ci)ci.classList.add('active');
+  document.querySelectorAll('.agent-tree').forEach(t=>t.classList.remove('expanded'));
+  const tree=document.getElementById('agentTree-'+conv);if(tree)tree.classList.add('expanded');
+  // highlight agent (clear all first)
+  document.querySelectorAll('.ag-node').forEach(n=>n.classList.remove('active-agent'));
+  if(agent!=='boss'&&tree){const an=tree.querySelector('[data-agent="'+agent+'"]');if(an)an.classList.add('active-agent');}
+  document.getElementById('workTitle').textContent=ci?ci.querySelector('.ci-text').textContent:'新任务';
+  renderChat(conv,agent);
+  updateRightPanelForAgent(agent,conv);
+}
+
+/* Click task name -> boss chat */
+function loadConvBoss(conv){goWork(conv,'boss');}
+/* Click agent node -> that agent's chat */
+function switchAgent(agent,conv){
+  conv=conv||currentConv;
+  const prevAgent=currentAgent;
+  const prevConv=currentConv;
+  goWork(conv,agent);
+  // greet user when entering an agent from sidebar (not internal transition)
+  if(agent!=='boss'){
+    const hist=H(conv,agent);
+    const lastMsg=hist.length>0?hist[hist.length-1]:null;
+    // only greet if there's existing history and last msg is not already a greeting
+    if(hist.length>0&&lastMsg&&!(lastMsg._isGreeting)){
+      setTimeout(()=>{addTyping(agent);setTimeout(()=>{removeTyping();
+        const name=AN[agent];
+        const msg={type:'ai',text:'你回来了！是想对之前的方案进行调整吗？还是想为新项目寻找参考数据呢？\n\n直接告诉我你的想法，右侧工作台会实时同步更新。',agent:agent,_isGreeting:true};
+        H(conv,agent).push(msg);
+        const d=document.getElementById('chatMessages');
+        const el=document.createElement('div');el.className='msg ai';
+        el.innerHTML='<div class="avatar">'+(AI_ICON[agent]||'&#129302;')+'</div><div class="bubble">'+msg.text.replace(/\n/g,'<br>')+'</div>';
+        d.appendChild(el);d.scrollTop=d.scrollHeight;
+      },800);},300);
+    }
+  }
+}
+
+/* ========== NEW TASK ========== */
+function createNewTask(){goHome();document.getElementById('homeInput').value='';document.getElementById('homeInput').focus();}
+function homeSubmit(){
+  const v=document.getElementById('homeInput').value.trim();if(!v)return;
+  document.getElementById('homeInput').value='';clearHomeUpload();
+  taskCounter++;
+  const convId='task'+taskCounter;
+  const taskName=v.length>20?v.substring(0,20)+'...':v;
+  parseInput(v,convId);
+  addConvToSidebar(convId,taskName);
+  // start in boss view
+  currentConv=convId;currentAgent='boss';
+  goWork(convId,'boss');
+  setTimeout(()=>{
+    addMsgLive('user',v,'boss');
+    startBossIntro(convId, v);
+  },300);
+}
+function homeAgentClick(agent){switchAgent(agent,'sheglam');}
+
+function addConvToSidebar(convId,name){
+  const list=document.getElementById('convList');
+  const ci=document.createElement('div');ci.className='conv-item';ci.id='conv-'+convId;ci.setAttribute('onclick',"loadConvBoss('"+convId+"')");
+  ci.innerHTML='<span class="ci-icon">&#128172;</span><span class="ci-text">'+name+'</span><span class="ci-badge active-badge">进行中</span>';
+  const tree=document.createElement('div');tree.className='agent-tree';tree.id='agentTree-'+convId;
+  tree.innerHTML=['goal','match','invite','track'].map(a=>'<div class="ag-node" data-agent="'+a+'" data-conv="'+convId+'" onclick="switchAgent(\''+a+'\',\''+convId+'\')"><span class="ag-dot idle"></span><span>'+AN[a]+'</span><span class="ag-status" id="'+a+'Status-'+convId+'">等待中</span></div>').join('');
+  list.insertBefore(tree,list.firstChild);
+  list.insertBefore(ci,list.firstChild);
+}
+
+/* ========== INTENT DETECTION ========== */
+function detectIntent(text){
+  if(/已读未回|报价|确认合作|邀约状态|发送进度|跟进|回复了吗/.test(text)) return 'invite';
+  if(/总结|优化建议|下一轮|复盘|经验|哪类达人.*好|ROI|效果怎么样/.test(text)) return 'track';
+  if(/类似.*达人|风格.*达人|找.*达人|@\w+|报价.*低|粉丝量|平台.*投放|TikTok|Instagram|Shopee|哪些平台/.test(text)) return 'match';
+  if(/预算|投放市场|投放周期|目标|推广.*品|分配|多少达人|怎么规划/.test(text)) return 'goal';
+  return 'goal'; // default
+}
+
+/* ========== AGENT CONTEXTUAL INTRO ========== */
+function agentContextIntro(agent,conv,userText){
+  const t=ctx(conv);
+  const intros={
+    goal:()=>{
+      updateSt(conv,'goal','引导中','running');
+      setTimeout(()=>{
+        currentAgent='goal'; goWork(conv,'goal');
+        setTimeout(()=>{addTyping('goal');setTimeout(()=>{removeTyping();
+          addMsgLive('ai','你好！小助手为你服务 🎯\n\n收到你的需求：「'+userText+'」\n\n我已根据你上次 <b>Sheglam 泰国美妆投放</b>（ROI 2.2x）的经验，预填了本次草稿：\n\n· 目标市场：'+t.market+'\n· 投放产品：'+t.product+'\n· 建议预算：'+t.budget+'\n· 历史回复率：11%（行业均值 8%）\n\n右侧工作台已预填推荐值。请确认或告诉我需要调整哪些参数？','goal');
+          updateRightPanelForAgent('goal',conv);
+        },1200);},400);
+      },1500);
+    },
+    match:()=>{
+      updateSt(conv,'match','搜索中','running');
+      setTimeout(()=>{
+        currentAgent='match'; goWork(conv,'match');
+        setTimeout(()=>{addTyping('match');setTimeout(()=>{removeTyping();
+          addMsgLive('ai','你好！小助手为你服务 🔍\n\n收到你的需求：「'+userText+'」\n\n根据你 1 次历史投放记录（你常选真实试色 + 1 万粉以下）和本次目标，我的建议：\n\n· 优先平台：TikTok（带货链路短）> Instagram（种草）> Shopee Live（直接转化）\n· '+t.market+'市场首选本地美妆测评达人，粉丝量 1万-10万\n· 建议复投：Anna Beauty（上次 ROI 2.8）、Mint Makeup（上次 ROI 2.1）\n\n右侧已展示复投达人推荐和完整筛选条件，可以直接调整。','match');
+          updateRightPanelForAgent('match',conv);
+        },1200);},400);
+      },1500);
+    },
+    invite:()=>{
+      updateSt(conv,'invite','跟进中','running');
+      setTimeout(()=>{
+        currentAgent='invite'; goWork(conv,'invite');
+        setTimeout(()=>{addTyping('invite');setTimeout(()=>{removeTyping();
+          addMsgLive('ai','你好！小助手为你服务 ✉\n\n收到你的需求：「'+userText+'」\n\n当前邀约状态汇总：\n\n· ✅ 已回复：Anna Beauty、Ploy Beauty（共 2 位）\n· ⏳ 已读未回：Mint Makeup（发送 2 天，建议跟进）\n· 💬 报价中：Belle Skin（报价 ¥3,500，待谈判）\n· ✅ 已确认合作：Anna Beauty、Ploy Beauty\n\n上次"免费样品 + 佣金"话术回复率最高（14%），Mint Makeup 的跟进信我已准备好，需要我发送吗？','invite');
+          updateRightPanelForAgent('invite',conv);
+        },1200);},400);
+      },1500);
+    },
+    track:()=>{
+      updateSt(conv,'track','追踪中','running');
+      setTimeout(()=>{
+        currentAgent='track'; goWork(conv,'track');
+        setTimeout(()=>{addTyping('track');setTimeout(()=>{removeTyping();
+          addMsgLive('ai','你好！小助手为你服务 📈\n\n收到你的需求：「'+userText+'」\n\n本轮复盘与优化建议：\n\n📊 本轮表现：回复率 15%（↑4% vs 上轮），ROI 2.2x（↓0.3 vs 上轮 2.5）\n\n🏆 下一轮优化方向：\n· 提高腰部达人（ROI 2.8）占比至 60%，减少种草达人（ROI 0.8）\n· 复投 Anna Beauty、Ploy Beauty，节省建联成本\n· 内容方向：泰语真人试色 > 日常妆容教程\n· 预算调整：把广告放大费从 ¥4,000 提高至 ¥6,000，ROI 预计提升至 3.0+\n\n右侧已展示完整经验沉淀和品牌记忆库。','track');
+          updateRightPanelForAgent('track',conv);
+        },1200);},400);
+      },1500);
+    }
+  };
+  intros[agent]&&intros[agent]();
+}
+
+/* ========== BOSS INTRO WITH SMART ROUTING ========== */
+function startBossIntro(conv,userText){
+  const t=ctx(conv);
+  const intent=detectIntent(userText||'');
+  const agentMap={goal:'目标设定',match:'达人匹配与搜索',invite:'邀约执行',track:'跟踪与复盘'};
+  const agentIcon={goal:'&#127919;',match:'&#128269;',invite:'&#9993;',track:'&#128200;'};
+  const agentDesc={
+    goal:'帮你确认投放目标、预算分配和 GMV 预估',
+    match:'帮你搜索匹配达人，支持复投优先推荐',
+    invite:'帮你查看邀约状态、生成跟进信和确认合作',
+    track:'帮你复盘效果、总结经验并生成下一轮优化建议'
+  };
+  setTimeout(()=>{addTyping('boss');setTimeout(()=>{removeTyping();
+    const routeAgent=intent;
+    const planHtml='<div class="plan-card"><h4>&#128172; 路由分析</h4>'+
+      '<div class="plan-step"><span class="step-icon">'+agentIcon[routeAgent]+'</span><div><span class="step-name">'+agentMap[routeAgent]+'</span> — '+agentDesc[routeAgent]+'</div></div></div>';
+    addMsgLive('ai','收到！我记得你上次做过 <b>Sheglam 泰国美妆投放</b>（ROI 2.2x），本次会基于历史经验优化。\n\n根据你的需求，我将这个任务分配给 <b>'+agentMap[routeAgent]+'</b>。'+planHtml,'boss');
+    setTimeout(()=>{
+      addMsgLive('ai','正在为你接入 '+agentMap[routeAgent]+'，稍候...','boss');
+      agentContextIntro(routeAgent,conv,userText||'');
+    },1800);
+  },1400);},400);
+}
+
+function updateSt(conv,agent,text,dot){
+  const el=document.getElementById(agent+'Status-'+conv);if(el)el.textContent=text;
+  if(dot){const tree=document.getElementById('agentTree-'+conv);if(tree){const dn=tree.querySelector('[data-agent="'+agent+'"] .ag-dot');if(dn)dn.className='ag-dot '+dot;}}
+}
+
+/* ========== SEND MESSAGE ========== */
+function sendMessage(){
+  const i=document.getElementById('chatInput'),t=i.value.trim();if(!t)return;i.value='';i.style.height='auto';
+  addMsgLive('user',t);
+  // update context from user text (all agents including boss)
+  const before=JSON.stringify(ctx(currentConv));
+  parseInput(t,currentConv);
+  const after=JSON.stringify(ctx(currentConv));
+  const ctxChanged=(before!==after);
+  // always refresh right panel to reflect changes
+  updateRightPanelForAgent(currentAgent,currentConv);
+  // detect "确认/下一步" keywords for agent transitions
+  const isConfirm=/确认|下一步|没问题|可以了|就这样|OK|ok|好的/.test(t);
+  if(isConfirm&&currentAgent==='goal'&&currentConv!=='sheglam'){confirmGoalNext();return;}
+  if(isConfirm&&currentAgent==='match'&&currentConv!=='sheglam'){confirmMatchNext();return;}
+  if(isConfirm&&currentAgent==='invite'&&currentConv!=='sheglam'){confirmInviteNext();return;}
+  // smart reply based on context changes
+  smartReply(t,ctxChanged);
+}
+function smartReply(text,ctxChanged){
+  const t=ctx(currentConv),a=currentAgent;
+  setTimeout(()=>{addTyping(a);setTimeout(()=>{removeTyping();
+    if(ctxChanged){
+      // build change summary
+      const parts=[];
+      if(text.match(/周期|天|周|个月/))parts.push('投放周期 → '+t.period);
+      if(text.match(/预算/))parts.push('预算 → '+t.budget);
+      if(text.match(/市场|泰国|马来|印尼|越南|日本|韩国|美国|英国|新加坡|菲律宾/))parts.push('目标市场 → '+t.market);
+      if(text.match(/口红|唇釉|面膜|精华|粉底|眼影|腮红|防晒/))parts.push('产品 → '+t.product);
+      if(text.match(/毛利/))parts.push('毛利率 → '+(t.margin||'已更新'));
+      if(text.match(/售价|价格|定价/))parts.push('售价 → '+(t.price||'已更新'));
+      if(text.match(/\d+.*岁/))parts.push('人群 → '+t.audience);
+      if(text.match(/品类|美妆|护肤|食品|服装/))parts.push('品类 → '+t.category);
+      let summary=parts.length>0?parts.map(p=>'· '+p).join('\n'):'· 参数已更新';
+      let reply='收到修改，已实时更新右侧工作台：\n\n'+summary+'\n\n';
+      if(a==='goal')reply+='右侧工作台已同步更新目标信息和测算数据。如有其他调整请继续告诉我。';
+      else if(a==='match')reply+='筛选条件已调整，达人列表将根据新参数重新匹配。';
+      else if(a==='invite')reply+='邀约策略已根据变更重新调整。';
+      else if(a==='track')reply+='追踪参数已更新，数据看板正在刷新。';
+      else reply+='已同步所有参数。';
+      addMsgLive('ai',reply,a);
+    } else {
+      // no context change, give generic response
+      let reply='收到！';
+      if(a==='goal')reply+='我已记录你的反馈。如需调整投放目标、预算、周期等参数，直接告诉我即可，右侧工作台会实时更新。';
+      else if(a==='match')reply+='已记录偏好，我会据此优化达人推荐。你可以直接说"加大直播型占比"或"粉丝量改成5万以上"等。';
+      else if(a==='invite')reply+='收到反馈，正在调整邀约方案。你可以直接说"语气更活泼"或"加上WhatsApp渠道"等。';
+      else if(a==='track')reply+='已记录，持续监控中。有新进展会及时通知你。';
+      else reply+='已记录，正在处理...';
+      addMsgLive('ai',reply,a);
+    }
+  },1200);},500);
+}
+
+/* ========== AGENT TRANSITIONS ========== */
+function confirmGoalNext(){
+  const conv=currentConv,t=ctx(conv);
+  updateSt(conv,'goal','已完成','done');
+  setTimeout(()=>{addTyping('goal');setTimeout(()=>{removeTyping();
+    addMsgLive('ai','目标已确认！✅\n\n· 市场：'+t.market+'\n· 产品：'+t.product+'\n· 预算：'+t.budget+'\n\n信息已同步，转交达人匹配与搜索。','goal');
+    hideNextBtn();
+    // auto switch to match after 2s
+    setTimeout(()=>{
+      updateSt(conv,'match','生成画像中','running');
+      currentAgent='match';
+      goWork(conv,'match');
+      setTimeout(()=>{addTyping('match');setTimeout(()=>{removeTyping();
+        addMsgLive('ai','你好，小助手为你服务 🔍\n\n我已读取目标设定确认的信息：\n· '+t.market+'市场 / '+t.product+' / 预算 '+t.budget+'\n\n根据你 1 次泰国美妆投放记录，你的平均回复率是 11%，本次画像以此为基准。\n建议优先找「'+t.market+'本地美妆测评达人」。\n右侧已展示复投达人推荐和新筛选条件。','match');
+        showNextBtn();
+        updateRightPanelForAgent('match',conv);
+      },1500);},400);
+    },2000);
+  },1200);},300);
+}
+
+function confirmMatchNext(){
+  const conv=currentConv,t=ctx(conv);
+  updateSt(conv,'match','已完成','done');
+  setTimeout(()=>{addTyping('match');setTimeout(()=>{removeTyping();
+    addMsgLive('ai',talentListBubble(87,30),'match');
+    hideNextBtn();
+    setTimeout(()=>{
+      updateSt(conv,'invite','生成邀约中','running');
+      currentAgent='invite';
+      goWork(conv,'invite');
+      setTimeout(()=>{addTyping('invite');setTimeout(()=>{removeTyping();
+        addMsgLive('ai','你好，小助手为你服务 ✉\n\n已收到 30 位达人名单，正在生成差异化邀约。\n\n上次"免费样品 + 佣金"话术回复率最高（14%），本次优先采用。\n可用渠道：TikTok 站内信 / Email / Line\n右侧可预览文案和品牌话术库。','invite');
+        showNextBtn();
+        updateRightPanelForAgent('invite',conv);
+      },1500);},400);
+    },2000);
+  },1200);},300);
+}
+
+function confirmInviteNext(){
+  const conv=currentConv,t=ctx(conv);
+  updateSt(conv,'invite','已发送','done');
+  setTimeout(()=>{addTyping('invite');setTimeout(()=>{removeTyping();
+    addMsgLive('ai','邀约已全部发送！📨\n\n已绑定追踪码，跟踪与复盘将自动监控进展。','invite');
+    hideNextBtn();
+    setTimeout(()=>{
+      updateSt(conv,'track','追踪中','running');
+      currentAgent='track';
+      goWork(conv,'track');
+      setTimeout(()=>{addTyping('track');setTimeout(()=>{removeTyping();
+        addMsgLive('ai','你好，小助手为你服务 📈\n\n邀约已发出，我会持续追踪：\n· 达人回复和合作确认\n· 寄样物流和催促拍摄\n· 内容质检和 ROI 数据\n\n上轮 ROI 2.2x，本轮目标保持或提升。品牌记忆库将自动积累经验。','track');
+        updateRightPanelForAgent('track',conv);
+      },1500);},400);
+    },2000);
+  },1200);},300);
+}
+
+function showNextBtn(){document.getElementById('nextStepBtn').classList.add('show');}
+function hideNextBtn(){document.getElementById('nextStepBtn').classList.remove('show');}
+function onNextStep(){
+  if(currentAgent==='goal')confirmGoalNext();
+  else if(currentAgent==='match')confirmMatchNext();
+  else if(currentAgent==='invite')confirmInviteNext();
+}
+
+/* ========== UPLOAD / VOICE / MODEL ========== */
+function handleFileUpload(input){if(input.files.length>0){document.getElementById('homeFileName').textContent=input.files[0].name;document.getElementById('homeUploadPreview').classList.add('show');}input.value='';}
+function handleImgUpload(input){if(input.files.length>0){document.getElementById('homeFileName').textContent='🖼 '+input.files[0].name;document.getElementById('homeUploadPreview').classList.add('show');}input.value='';}
+function clearHomeUpload(){document.getElementById('homeUploadPreview').classList.remove('show');}
+function openVoice(){document.getElementById('voiceOverlay').classList.add('show');isRecording=false;document.getElementById('voiceTip').textContent='点击开始录音';}
+function closeVoice(){document.getElementById('voiceOverlay').classList.remove('show');}
+function toggleRecording(){isRecording=!isRecording;document.getElementById('voiceTip').textContent=isRecording?'正在录音...再次点击停止':'录音已停止';}
+function confirmVoice(){closeVoice();document.getElementById('homeInput').value='帮我在马来西亚推广新品口红，预算 3 万';}
+function toggleModelDropdown(e){e.stopPropagation();document.getElementById('modelDropdown').classList.toggle('show');}
+function selectModel(el,name){selectedModel=name;document.querySelectorAll('.model-opt').forEach(o=>o.classList.remove('active'));el.classList.add('active');document.getElementById('modelDropdown').classList.remove('show');}
+document.addEventListener('click',()=>{document.getElementById('modelDropdown').classList.remove('show');});
+
+/* ========== RIGHT PANEL ========== */
+function toggleRightPanel(){document.getElementById('rightPanel').classList.toggle('collapsed');}
+
+function updateRightPanelForAgent(agent,conv){
+  conv=conv||currentConv;
+  const done=(conv==='sheglam');
+  // show/hide next-step button — show for goal/match/invite (even for past convs)
+  if(agent==='goal'||agent==='match'||agent==='invite')showNextBtn();else hideNextBtn();
+  if(agent==='boss'){updateRightPanel('overview',conv);return;}
+  if(agent==='goal')updateRightPanel(done?'goal-confirmed':'goal',conv);
+  else if(agent==='match')updateRightPanel(done?'search':'match',conv);
+  else if(agent==='invite')updateRightPanel(done?'invite':'invite',conv);
+  else if(agent==='track')updateRightPanel(done?'track':'track',conv);
+}
+
+function eb(id){return '<button class="mod-edit-btn" onclick="toggleEdit(\''+id+'\')">&#9998;</button>';}
+function cw(id){return '<div class="mod-confirm-wrap"><button class="mod-cancel-btn mod-confirm-btn" onclick="cancelEdit(\''+id+'\')">取消</button><button class="mod-confirm-btn primary" onclick="confirmEdit(\''+id+'\')">确定</button></div>';}
+
+function updateRightPanel(p,conv){
+  const b=document.getElementById('rightBody'),bg=document.getElementById('rightBadge');
+  const t=ctx(conv||currentConv);
+  switch(p){
+    case 'overview':
+      bg.textContent='任务概览';
+      b.innerHTML='<div class="module"><h4><span class="icon">&#128203;</span> 任务进度</h4>'+['goal','match','invite','track'].map(a=>{
+        const st=document.getElementById(a+'Status-'+(conv||currentConv));
+        return '<div class="plan-step"><span class="step-icon">'+(AI_ICON[a])+'</span><div><span class="step-name">'+AN[a]+'</span> — '+(st?st.textContent:'等待中')+'</div></div>';
+      }).join('')+'</div><div class="module"><h4><span class="icon">&#127760;</span> 任务信息</h4><div class="info-row"><span class="label">市场</span><span class="value">'+t.market+'</span></div><div class="info-row"><span class="label">产品</span><span class="value">'+t.product+'</span></div><div class="info-row"><span class="label">预算</span><span class="value">'+t.budget+'</span></div></div>';
+      break;
+
+    /* ===== 目标官 (未确认) ===== */
+    case 'goal':
+      bg.textContent='目标确认中';document.getElementById('rightTitle').textContent='目标设定';
+      var isRepeat=(conv!=='sheglam'); // all new convs are "repeat" since sheglam exists
+      b.innerHTML=
+        /* 模块一：本轮投放目标 + 历史参考角标 */
+        '<div class="module" id="mod-target"><h4><span class="icon">&#127919;</span> 本轮投放目标'+eb('mod-target')+'</h4><div class="mod-fields"><div class="info-row"><span class="label">目标市场</span><span class="value" data-field="market">'+t.market+'</span></div>'+(isRepeat&&t.market?'<div class="hist-badge">&#128218; 上次泰国投放周期 14 天，最终 ROI 2.2，建议本次保持或延长至 21 天</div>':'')+'<div class="info-row"><span class="label">品类</span><span class="value" data-field="category">'+(t.category||'美妆')+'</span></div><div class="info-row"><span class="label">目标人群</span><span class="value" data-field="audience">'+t.audience+'</span></div>'+(isRepeat?'<div class="hist-badge">&#128218; 上次目标人群 18-30 岁女性，回复率最高</div>':'')+'<div class="info-row"><span class="label">投放渠道</span><span class="value" data-field="channels">TikTok / Instagram</span></div><div class="info-row"><span class="label">投放周期</span><span class="value" data-field="period">'+t.period+'</span></div><div class="info-row"><span class="label">主目标</span><span class="value" data-field="mainGoal">GMV 增长</span></div><div class="info-row"><span class="label">副目标</span><span class="value" data-field="subGoal">沉淀可复投达人</span></div></div><div class="module-tip">'+(isRepeat?'基于你上次 Sheglam 泰国投放经验，系统已为你预填推荐值。可直接确认或调整。':'提示：当前目标偏增长导向，后续会优先推荐带货型达人。')+'</div>'+cw('mod-target')+'</div>'+
+
+        /* 模块二：投放商品/品牌 */
+        '<div class="module" id="mod-product"><h4><span class="icon">&#128132;</span> 准备投放的商品 / 品牌'+eb('mod-product')+'</h4>'+
+        '<div style="font-size:10px;color:var(--text2);margin-bottom:6px">本轮投放对象：<span class="tag">单品投放</span></div>'+
+        '<div class="product-card"><div class="product-img">&#128132;</div><div class="product-info"><div class="name">'+t.product+'</div>'+t.market+' 市场 · '+(t.brand||'品牌')+'</div></div>'+
+        '<div class="mod-fields"><div class="info-row"><span class="label">售价</span><span class="value" data-field="price">$12.99</span></div><div class="info-row"><span class="label">毛利率</span><span class="value" data-field="margin">待补充</span></div><div class="info-row"><span class="label">库存</span><span class="value" data-field="stock">3,000 件</span></div><div class="info-row"><span class="label">佣金区间</span><span class="value" data-field="commRange">15%-25%</span></div></div>'+
+        '<div class="module-tip">提示：当前未填写毛利率，系统暂时无法判断最高可承受佣金，建议补充。</div>'+cw('mod-product')+'</div>'+
+
+        /* 模块三：资料上传汇总 */
+        '<div class="module" id="mod-docs"><h4><span class="icon">&#128196;</span> 资料上传汇总 <button class="mod-edit-btn" onclick="toggleAllUploads()">&#43;</button></h4>'+
+        '<div style="display:flex;align-items:center;gap:5px;margin-bottom:4px"><span style="font-size:10px;color:var(--text2)">资料完整度</span><span style="font-size:16px;font-weight:700;color:var(--accent)">35%</span></div>'+
+        '<div class="progress-bar"><div class="progress-fill" style="width:35%"></div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-market\')"><span class="ci done">&#10003;</span>目标市场</div><div class="upload-row" id="ul-market"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-product\')"><span class="ci done">&#10003;</span>产品名称</div><div class="upload-row" id="ul-product"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-price\')"><span class="ci done">&#10003;</span>售价</div><div class="upload-row" id="ul-price"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-margin\')"><span class="ci pending">!</span>毛利率</div><div class="upload-row" id="ul-margin"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-link\')"><span class="ci pending">!</span>商品链接</div><div class="upload-row" id="ul-link"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-img\')"><span class="ci pending">!</span>商品图</div><div class="upload-row" id="ul-img"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-sales\')"><span class="ci pending">!</span>历史销量</div><div class="upload-row" id="ul-sales"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-history\')"><span class="ci pending">!</span>历史达人合作记录</div><div class="upload-row" id="ul-history"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="check-item" onclick="toggleUploadRow(\'ul-comp\')"><span class="ci pending">!</span>竞品链接</div><div class="upload-row" id="ul-comp"><input class="ul-input" placeholder="输入文字或粘贴链接..."><div class="ul-img-btn" onclick="event.stopPropagation();document.getElementById(\'imgUpload\').click()">&#43;</div></div>'+
+        '<div class="module-tip">提示：补充竞品链接后，匹配官可以反推出竞品常用达人类型。</div></div>'+
+
+        /* 模块四：测算模块 */
+        '<div class="module" id="mod-calc"><h4><span class="icon">&#128176;</span> 测算模块'+eb('mod-calc')+'</h4>'+
+        '<div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:5px">预算拆解</div>'+
+        '<div class="mod-fields"><div class="info-row"><span class="label">建议总预算</span><span class="value" data-field="total" style="color:var(--accent)">'+t.budget+'</span></div><div class="info-row"><span class="label">样品成本</span><span class="value" data-field="sample">¥4,000</span></div><div class="info-row"><span class="label">达人佣金</span><span class="value" data-field="commission">¥8,000</span></div><div class="info-row"><span class="label">内容激励</span><span class="value" data-field="incentive">¥3,000</span></div><div class="info-row"><span class="label">广告放大</span><span class="value" data-field="ads">¥4,000</span></div><div class="info-row"><span class="label">风险预留</span><span class="value" data-field="reserve">¥1,000</span></div></div>'+
+        '<div class="module-tip">提示：样品成本占比偏高，若商品客单价较低，建议优先找中腰部达人和长尾达人。</div>'+
+        '<div style="font-size:11px;font-weight:600;color:var(--text);margin:10px 0 5px">GMV 预估</div>'+
+        '<div class="stat-grid"><div class="stat-card"><div class="sv">¥35K</div><div class="sl">保守</div></div><div class="stat-card"><div class="sv" style="color:var(--green)">¥55K</div><div class="sl">标准</div></div><div class="stat-card"><div class="sv">¥85K</div><div class="sl">激进</div></div><div class="stat-card"><div class="sv">2.75x</div><div class="sl">ROI</div></div></div>'+
+        '<div class="expand-toggle" onclick="this.nextElementSibling.classList.toggle(\'open\')">&#9660; 查看计算逻辑</div>'+
+        '<div class="expand-block"><div style="font-size:10px;color:var(--text2);padding:8px 0;line-height:1.6">预估GMV = 触达达人数量 × 回复率 × 合作率 × 发布率 × 单达人平均GMV<br><br>预计触达：120人<br>预计回复率：'+(isRepeat?'11%（基于你的历史数据）':'12%（行业默认）')+'<br>预计合作率：40%<br>预计发布率：70%<br>单达人平均GMV：¥8,000<br>标准预估GMV：约¥55,000</div></div>'+
+        '<div class="module-tip">'+(isRepeat?'当前预估已基于你的 <b>1 次历史投放</b>校准（你的历史回复率 11%，行业均值 8%）':'当前预估基于行业默认数据，建议上传历史建联记录以提升准确度')+'</div>'+cw('mod-calc')+'</div>'+
+
+        /* 模块五：目标确认 */
+        '<div class="module"><h4><span class="icon">&#9989;</span> 目标确认</h4>'+
+        '<div class="scheme-card" onclick="this.classList.toggle(\'selected\')"><div class="sc-title">保守方案</div><div class="sc-row"><span>预算 ¥10,000</span><span>目标 GMV ¥30,000</span></div></div>'+
+        '<div class="scheme-card selected" onclick="this.classList.toggle(\'selected\')"><div class="sc-title">标准方案 &#128073; 推荐</div><div class="sc-row"><span>预算 ¥20,000</span><span>目标 GMV ¥55,000</span></div></div>'+
+        '<div class="scheme-card" onclick="this.classList.toggle(\'selected\')"><div class="sc-title">激进方案</div><div class="sc-row"><span>预算 ¥50,000</span><span>目标 GMV ¥120,000</span></div></div>'+
+        '<div class="actions"><button class="act-btn primary" onclick="onNextStep()">确认标准方案</button><button class="act-btn secondary">调整预算</button><button class="act-btn secondary">重新选择商品</button></div></div>';
+      break;
+
+    /* ===== 目标官 (已确认) ===== */
+    case 'goal-confirmed':
+      bg.textContent='目标已确认';document.getElementById('rightTitle').textContent='目标设定';
+      b.innerHTML=
+        '<div class="module" id="mod-t2"><h4><span class="icon">&#127919;</span> 本轮投放目标'+eb('mod-t2')+'</h4><div class="mod-fields"><div class="info-row"><span class="label">市场</span><span class="value" data-field="market">'+t.market+'</span></div><div class="info-row"><span class="label">品类</span><span class="value" data-field="category">'+(t.category||'美妆')+'</span></div><div class="info-row"><span class="label">人群</span><span class="value" data-field="audience">'+t.audience+'</span></div><div class="info-row"><span class="label">渠道</span><span class="value">TikTok / Instagram</span></div><div class="info-row"><span class="label">周期</span><span class="value" data-field="period">'+t.period+'</span></div><div class="info-row"><span class="label">主目标</span><span class="value">GMV 增长</span></div><div class="info-row"><span class="label">副目标</span><span class="value">沉淀可复投达人</span></div></div>'+cw('mod-t2')+'</div>'+
+
+        '<div class="module"><h4><span class="icon">&#128132;</span> 投放商品</h4>'+
+        '<div class="product-card"><div class="product-img">&#128132;</div><div class="product-info"><div class="name">'+t.product+'</div>'+t.market+' · '+(t.brand||'品牌')+' · $12.99</div></div></div>'+
+
+        '<div class="module" id="mod-bgt"><h4><span class="icon">&#128176;</span> 预算拆解'+eb('mod-bgt')+'</h4><div class="mod-fields"><div class="info-row"><span class="label">总预算</span><span class="value" data-field="total" style="color:var(--accent)">'+t.budget+'</span></div><div class="info-row"><span class="label">样品</span><span class="value" data-field="sample">¥4,000</span></div><div class="info-row"><span class="label">佣金</span><span class="value" data-field="commission">¥8,000</span></div><div class="info-row"><span class="label">激励</span><span class="value" data-field="incentive">¥3,000</span></div><div class="info-row"><span class="label">广告</span><span class="value" data-field="ads">¥4,000</span></div><div class="info-row"><span class="label">预留</span><span class="value" data-field="reserve">¥1,000</span></div></div>'+cw('mod-bgt')+'</div>'+
+
+        '<div class="module"><h4><span class="icon">&#128200;</span> GMV 预估</h4><div class="stat-grid"><div class="stat-card"><div class="sv">¥35K</div><div class="sl">保守</div></div><div class="stat-card"><div class="sv" style="color:var(--green)">¥55K</div><div class="sl">标准 &#10003;</div></div><div class="stat-card"><div class="sv">¥85K</div><div class="sl">激进</div></div><div class="stat-card"><div class="sv">2.75x</div><div class="sl">ROI</div></div></div></div>';
+      break;
+
+    /* ===== 达人搜索匹配官 ===== */
+    case 'match':case 'search':
+      bg.textContent=p==='search'?'达人搜索完成':'达人画像';document.getElementById('rightTitle').textContent='达人匹配与搜索';
+      var isRepeatM=(conv!=='sheglam');
+      b.innerHTML=
+        /* 模块一：达人画像卡 + 来源标注 */
+        '<div class="module" id="mod-portrait"><h4><span class="icon">&#129504;</span> 达人画像卡'+eb('mod-portrait')+'</h4>'+
+        '<div class="mod-fields"><div class="info-row"><span class="label">推荐画像</span><span class="value" data-field="portrait">'+t.market+'本地美妆测评达人</span></div><div class="info-row"><span class="label">粉丝量</span><span class="value" data-field="fans">1万-10万</span></div><div class="info-row"><span class="label">内容风格</span><span class="value" data-field="style">真实试色、日常妆容、平价好物</span></div><div class="info-row"><span class="label">粉丝画像</span><span class="value" data-field="fanProfile">18-30 岁女性</span></div><div class="info-row"><span class="label">合作方式</span><span class="value" data-field="coop">短视频挂车 + 免费样品 + 佣金</span></div></div>'+
+        '<div class="module-tip" style="background:rgba(124,58,237,.04);border-color:rgba(124,58,237,.1);color:var(--accent)">推荐原因：与本轮年轻女性美妆目标匹配度最高</div>'+
+        (isRepeatM?'<div class="hist-source">&#128218; 画像依据：本轮目标 + 你的 <b>1 次历史偏好记录</b>（你常选真实试色 + 1 万粉以下）</div>':'')+cw('mod-portrait')+'</div>'+
+
+        /* 新增模块：复投优先达人区 */
+        '<div class="module"><div class="expand-toggle" onclick="this.nextElementSibling.classList.toggle(\'open\')" style="font-size:12px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;cursor:pointer;"><span class="icon">&#128260;</span> 建议复投 <span style="font-size:10px;color:var(--text2);font-weight:400;margin-left:2px">Anna Beauty · Mint Makeup · Ploy Beauty</span><span style="margin-left:auto;font-size:10px;color:var(--text2)">展开 ›</span></div>'+
+        '<div class="expand-block"><div class="reinvest-zone"><h5>&#128260; 基于上次投放效果</h5>'+
+        '<div class="reinvest-item"><span class="ri-name">Anna Beauty</span><span class="ri-metric">上次 ROI 2.8</span><span class="tag green" style="font-size:8px">履约 &#10003;</span><span class="ri-action">加入本次</span></div>'+
+        '<div class="reinvest-item"><span class="ri-name">Mint Makeup</span><span class="ri-metric">上次 ROI 2.1</span><span class="tag green" style="font-size:8px">履约 &#10003;</span><span class="ri-action">加入本次</span></div>'+
+        '<div class="reinvest-item"><span class="ri-name">Ploy Beauty</span><span class="ri-metric">上次 ROI 2.8</span><span class="tag green" style="font-size:8px">履约 &#10003;</span><span class="ri-action">加入本次</span></div>'+
+        '</div>'+
+        '<div class="actions"><button class="act-btn primary">全部加入本次</button><button class="act-btn secondary">排除不想复投的</button></div></div></div>'+
+
+        /* 模块三：筛选器 */
+        '<div class="module" id="mod-filter"><h4><span class="icon">&#128270;</span> 筛选器'+eb('mod-filter')+'</h4><div class="mod-fields"><div class="info-row"><span class="label">国家</span><span class="value" data-field="region">'+t.market+'</span></div><div class="info-row"><span class="label">平台</span><span class="value" data-field="platform">TikTok / Instagram</span></div><div class="info-row"><span class="label">类目</span><span class="value" data-field="category">美妆</span></div><div class="info-row"><span class="label">语言</span><span class="value" data-field="language">泰语 / 英语</span></div><div class="info-row"><span class="label">粉丝量</span><span class="value" data-field="fansRange">5,000-100,000</span></div><div class="info-row"><span class="label">近30天均播</span><span class="value" data-field="avgPlay">&gt;1,000</span></div><div class="info-row"><span class="label">互动率</span><span class="value" data-field="engage">&gt;3%</span></div><div class="info-row"><span class="label">履约率</span><span class="value" data-field="fulfill">&gt;80%</span></div><div class="info-row"><span class="label">历史GMV</span><span class="value" data-field="histGMV">&gt;$1,500</span></div><div class="info-row"><span class="label">内容类型</span><span class="value" data-field="contentType">试色 / 测评 / 日常妆容</span></div><div class="info-row"><span class="label">排除</span><span class="value" data-field="exclude" style="color:var(--red)">黑名单 / 低履约 / 疑似薅样</span></div></div>'+
+        '<div class="actions"><button class="act-btn primary">应用筛选</button><button class="act-btn secondary">恢复AI推荐值</button><button class="act-btn secondary">放宽条件</button><button class="act-btn secondary">提高质量</button></div>'+cw('mod-filter')+'</div>'+
+
+        /* 模块四：达人表 */
+        '<div class="module"><h4><span class="icon">&#128101;</span> 达人列表 <span style="font-size:10px;color:var(--text2);font-weight:400">'+(p==='search'?'87位':'搜索中...')+'</span><button class="mod-edit-btn" onclick="openTalentModal()" title="展开完整列表" style="margin-left:auto">&#8599;</button></h4>'+
+        '<div style="overflow-x:auto"><table class="data-table"><tr><th></th><th>达人</th><th>平台</th><th>粉丝</th><th>均播</th><th>互动</th><th>匹配</th><th>风险</th><th>推荐理由</th></tr>'+
+        '<tr><td><div class="cb checked">&#10003;</div></td><td style="font-weight:500;color:var(--text)">Anna Beauty</td><td>TikTok</td><td>8.2万</td><td>1.5万</td><td>5.8%</td><td style="color:var(--green);font-weight:600">91</td><td><span class="tag green">低</span></td><td style="font-size:9px;color:var(--text2)">泰语试色内容稳定</td></tr>'+
+        '<tr><td><div class="cb checked">&#10003;</div></td><td style="font-weight:500;color:var(--text)">Mint Makeup</td><td>IG</td><td>3.1万</td><td>8千</td><td>4.9%</td><td style="color:var(--green);font-weight:600">87</td><td><span class="tag yellow">中</span></td><td style="font-size:9px;color:var(--text2)">内容匹配但履约一般</td></tr>'+
+        '<tr><td><div class="cb checked">&#10003;</div></td><td style="font-weight:500;color:var(--text)">Ploy Beauty</td><td>TikTok</td><td>5.6万</td><td>1.2万</td><td>6.2%</td><td style="color:var(--green);font-weight:600">89</td><td><span class="tag green">低</span></td><td style="font-size:9px;color:var(--text2)">直播试色转化高</td></tr>'+
+        '<tr><td><div class="cb"></div></td><td style="font-weight:500;color:var(--text)">Belle Skin</td><td>TikTok</td><td>12万</td><td>2万</td><td>2.1%</td><td style="color:var(--yellow)">72</td><td><span class="tag yellow">中</span></td><td style="font-size:9px;color:var(--text2)">粉丝大但互动偏低</td></tr>'+
+        '</table></div>'+
+        '<div class="actions" style="margin-top:6px"><button class="act-btn primary">批量加入邀约</button><button class="act-btn secondary" onclick="openTalentModal()">查看更多达人 &#8599;</button><button class="act-btn secondary">找相似达人</button></div></div>';
+      break;
+
+    /* ===== 邀约官 ===== */
+    case 'invite':
+      bg.textContent='邀约管理';document.getElementById('rightTitle').textContent='邀约执行';
+      b.innerHTML=
+        /* 模块一：触达渠道选择 */
+        '<div class="module" id="mod-ch"><h4><span class="icon">&#128225;</span> 触达渠道选择'+eb('mod-ch')+'</h4>'+
+        '<div class="ch-status"><span class="ci done">&#10003;</span><span class="ch-name">TikTok 站内信</span><span class="ch-state available">可用</span><span class="tag green" style="margin-left:4px">18封</span></div>'+
+        '<div class="ch-status"><span class="ci done">&#10003;</span><span class="ch-name">Email</span><span class="ch-state bound">已绑定</span><span class="tag green" style="margin-left:4px">6封</span></div>'+
+        '<div class="ch-status"><span class="ci pending">!</span><span class="ch-name">Instagram DM</span><span class="ch-state pending">待授权</span></div>'+
+        '<div class="ch-status"><span class="ci pending">!</span><span class="ch-name">WhatsApp</span><span class="ch-state pending">待授权</span></div>'+
+        '<div class="ch-status"><span class="ci done">&#10003;</span><span class="ch-name">Line</span><span class="ch-state available">可用</span><span class="tag green" style="margin-left:4px">5封</span></div>'+
+        '<div class="module-tip">提示：泰国达人更常用 Line / Instagram，建议不要只发邮件。</div>'+cw('mod-ch')+'</div>'+
+
+        /* 模块二：邀约策略 + 历史效果注释 */
+        '<div class="module" id="mod-strat"><h4><span class="icon">&#128161;</span> 邀约策略'+eb('mod-strat')+'</h4>'+
+        '<div class="mod-fields"><div class="strat-row"><span class="s-label">首联语气</span><span class="s-value">轻松、礼貌、短句</span></div><div class="hist-badge" style="margin:-2px 0 2px 0">&#128218; 上次同类达人回复率 11%，本次沿用</div><div class="strat-row"><span class="s-label">首联长度</span><span class="s-value">80-120 词</span></div><div class="strat-row"><span class="s-label">重点利益</span><span class="s-value">免费样品 + 佣金 + 长期合作</span></div><div class="hist-badge" style="margin:-2px 0 2px 0">&#128218; 上次使用"样品 + 佣金"话术时回复率最高</div><div class="strat-row"><span class="s-label">发送时间</span><span class="s-value">泰国当地晚上 8 点</span></div><div class="strat-row"><span class="s-label">跟进节奏</span><span class="s-value">未回复 3 天后自动二次跟进</span></div></div>'+
+        '<div style="font-size:10px;color:var(--text2);margin:6px 0 3px">语气调节：</div>'+
+        '<div class="strat-pills"><span class="strat-pill">更正式</span><span class="strat-pill">更亲切</span><span class="strat-pill">更短</span><span class="strat-pill">更强调佣金</span><span class="strat-pill">更强调品牌合作</span></div>'+cw('mod-strat')+'</div>'+
+
+        /* 模块三：文案预览 + 话术库引用角标 */
+        '<div class="module"><h4><span class="icon">&#9993;</span> 文案预览</h4>'+
+        '<div class="letter-preview"><div class="lp-head"><span class="lp-name">Anna Beauty</span><span class="ch-badge">TikTok</span><span class="script-ref">引用：话术库 #1</span></div><div class="lp-body">Hi Anna! &#127775; 看了你最近的唇彩测评超心动！我们 Sheglam 刚出了一款水光唇釉，质地超绝～想寄给你试试看？</div><div class="actions" style="margin-top:6px"><button class="act-btn secondary">展开全文</button><button class="act-btn secondary">重写这一封</button><button class="act-btn secondary">换成更亲切</button><button class="act-btn secondary">换成更直接</button></div></div>'+
+        '<div class="letter-preview"><div class="lp-head"><span class="lp-name">Mint Makeup</span><span class="ch-badge">Instagram</span><span class="script-ref">引用：话术库 #1</span></div><div class="lp-body">Hey Mint! &#10024; 你的日常妆容视频太实用了！我们这边有一款新唇釉想给你寄个试用～感兴趣的话来聊聊合作？</div></div>'+
+        '<div class="letter-preview"><div class="lp-head"><span class="lp-name">Ploy Beauty</span><span class="ch-badge">Line</span><span class="script-ref">引用：话术库 #2</span></div><div class="lp-body">สวัสดีค่ะ Ploy! &#127800; เห็นรีวิวลิปทินท์ของคุณแล้วชอบมาก～ อยากส่งลิปกลอสตัวใหม่ให้ลองค่ะ</div></div>'+
+
+        /* 品牌话术库（折叠） */
+        '<div class="expand-toggle" onclick="this.nextElementSibling.classList.toggle(\'open\')">&#9660; 品牌话术库</div>'+
+        '<div class="expand-block"><div class="script-lib"><h5>本品牌积累话术（3 条 · 按回复率排序）</h5>'+
+        '<div class="script-item"><span class="si-name">话术 A：强调免费样品 + 长期合作</span><span class="si-rate">回复率 14%</span><span class="si-count">使用 2 次</span></div>'+
+        '<div class="script-item"><span class="si-name">话术 B：强调佣金收益</span><span class="si-rate">回复率 9%</span><span class="si-count">使用 1 次</span></div>'+
+        '<div class="script-item"><span class="si-name">话术 C：品牌故事开场</span><span class="si-rate" style="color:var(--text2)">回复率 6%</span><span class="si-count">使用 1 次</span></div>'+
+        '<div class="actions" style="margin-top:6px"><button class="act-btn secondary">查看全部</button><button class="act-btn secondary">设为默认</button></div></div></div></div>'+
+
+        /* 模块四：达人邀约列表 */
+        '<div class="module"><h4><span class="icon">&#128203;</span> 达人邀约列表 <span style="font-size:10px;color:var(--text2);font-weight:400">29 位</span></h4>'+
+        '<div style="overflow-x:auto"><table class="data-table"><tr><th>达人</th><th>渠道</th><th>文案状态</th><th>个性化</th><th>操作</th></tr>'+
+        '<tr><td style="font-weight:500">Anna Beauty</td><td>TikTok</td><td><span class="tag green">已生成</span></td><td>高</td><td style="font-size:10px;color:var(--accent);cursor:pointer">展开</td></tr>'+
+        '<tr><td style="font-weight:500">Mint Makeup</td><td>IG</td><td><span class="tag green">已生成</span></td><td>中</td><td style="font-size:10px;color:var(--accent);cursor:pointer">展开</td></tr>'+
+        '<tr><td style="font-weight:500">Ploy Beauty</td><td>Line</td><td><span class="tag green">已生成</span></td><td>高</td><td style="font-size:10px;color:var(--accent);cursor:pointer">展开</td></tr>'+
+        '<tr><td style="font-weight:500">Nana Lips</td><td>Email</td><td><span class="tag yellow">待生成</span></td><td>-</td><td style="font-size:10px;color:var(--accent);cursor:pointer">生成</td></tr>'+
+        '</table></div></div>'+
+
+        /* 模块五：发送审批 */
+        '<div class="module"><h4><span class="icon">&#128640;</span> 发送审批</h4>'+
+        '<div class="info-row"><span class="label">本次预计发送</span><span class="value" style="color:var(--accent);font-weight:700">29 人</span></div>'+
+        '<div style="font-size:11px;font-weight:600;margin:6px 0 3px">渠道分布：</div>'+
+        '<div class="info-row"><span class="label">TikTok 站内信</span><span class="value">18 封</span></div>'+
+        '<div class="info-row"><span class="label">Email</span><span class="value">6 封</span></div>'+
+        '<div class="info-row"><span class="label">Line</span><span class="value">5 封</span></div>'+
+        '<div class="info-row"><span class="label">预计发送时间</span><span class="value">泰国当地 20:00</span></div>'+
+        '<div class="info-row"><span class="label">二次跟进</span><span class="value">3 天后</span></div>'+
+        '<div class="actions"><button class="act-btn primary" onclick="onNextStep()">批准发送</button><button class="act-btn secondary">只发送已审核达人</button><button class="act-btn secondary">保存草稿</button><button class="act-btn secondary">继续修改语气</button></div></div>';
+      break;
+
+    /* ===== 效果追踪官 ===== */
+    case 'track':
+      bg.textContent='效果追踪';document.getElementById('rightTitle').textContent='跟踪与复盘';
+      b.innerHTML=
+        /* 模块一：核心数据 + 历史对比 */
+        '<div class="module"><h4><span class="icon">&#128200;</span> 核心数据</h4>'+
+        '<div class="stat-grid"><div class="stat-card"><div class="sv">120</div><div class="sl">触达达人</div></div><div class="stat-card"><div class="sv">18</div><div class="sl">回复达人</div></div><div class="stat-card"><div class="sv">8</div><div class="sl">寄样达人</div></div><div class="stat-card"><div class="sv">5</div><div class="sl">发布内容</div></div></div>'+
+        '<div class="stat-grid" style="margin-top:5px"><div class="stat-card"><div class="sv" style="color:var(--green)">¥62K</div><div class="sl">成交 GMV</div></div><div class="stat-card"><div class="sv">¥28K</div><div class="sl">总成本</div></div><div class="stat-card"><div class="sv" style="color:var(--accent)">2.2x</div><div class="sl">ROI <span class="hist-compare down">&#8595;0.3 vs上轮</span></div></div><div class="stat-card"><div class="sv">15%</div><div class="sl">回复率 <span class="hist-compare up">&#8593;4% vs上轮</span></div></div></div>'+
+        '<div class="hist-source" style="margin-top:6px">&#128218; 本轮回复率 15%（上轮 11%），ROI 2.2（上轮 2.5）。回复率持续提升，ROI 小幅下降需关注成本控制。</div></div>'+
+
+        /* 模块二：达人分层表现 */
+        '<div class="module"><h4><span class="icon">&#128202;</span> 达人分层表现</h4>'+
+        '<div class="tier-card"><div class="tc-head"><span class="tc-title">腰部达人</span><span class="tc-pct" style="color:var(--green)">ROI 2.8</span></div><div class="tc-row"><span>合作 6 位</span><span>GMV ¥38,000</span></div></div>'+
+        '<div class="tier-card"><div class="tc-head"><span class="tc-title">直播达人</span><span class="tc-pct" style="color:var(--blue)">ROI 1.9</span></div><div class="tc-row"><span>合作 3 位</span><span>GMV ¥15,000</span></div></div>'+
+        '<div class="tier-card"><div class="tc-head"><span class="tc-title">长尾达人</span><span class="tc-pct" style="color:var(--yellow)">ROI 1.1</span></div><div class="tc-row"><span>合作 5 位</span><span>GMV ¥7,000</span></div></div>'+
+        '<div class="tier-card"><div class="tc-head"><span class="tc-title">种草达人</span><span class="tc-pct" style="color:var(--text2)">ROI 0.8</span></div><div class="tc-row"><span>合作 2 位</span><span>短期GMV低，互动高</span></div></div></div>'+
+
+        /* 模块三：复投建议 */
+        '<div class="module"><h4><span class="icon">&#128260;</span> 复投建议</h4>'+
+        '<div style="font-size:11px;font-weight:600;color:var(--green);margin-bottom:4px">&#9989; 建议继续合作</div>'+
+        '<div class="check-item"><span class="ci done">&#10003;</span>Anna Beauty — ROI 3.2，内容稳定</div>'+
+        '<div class="check-item"><span class="ci done">&#10003;</span>Mint Makeup — ROI 2.5，互动率高</div>'+
+        '<div class="check-item"><span class="ci done">&#10003;</span>Ploy Beauty — ROI 2.8，直播转化好</div>'+
+        '<div style="font-size:11px;font-weight:600;color:var(--red);margin:8px 0 4px">&#10060; 建议暂停</div>'+
+        '<div class="check-item"><span class="ci" style="background:rgba(239,68,68,.1);color:var(--red)">&#10007;</span>Belle Skin — 互动偏低，履约延迟</div>'+
+        '<div style="font-size:11px;font-weight:600;color:var(--accent);margin:8px 0 4px">&#128161; 下一轮建议</div>'+
+        '<div class="check-item" style="color:var(--text)">&#8226; 提高腰部达人占比</div>'+
+        '<div class="check-item" style="color:var(--text)">&#8226; 减少纯种草达人比例</div>'+
+        '<div class="check-item" style="color:var(--text)">&#8226; 增加泰语试色视频达人</div></div>'+
+
+        /* 模块四：经验沉淀 + 自动同步状态 */
+        '<div class="module"><h4><span class="icon">&#128218;</span> 经验沉淀</h4>'+
+        '<div class="sync-status">&#9989; 本轮经验已自动同步至匹配官（有效画像 +1 条 · 有效话术 +2 条 · 低效方向 +1 条）</div>'+
+        '<div class="exp-block"><div class="exp-title">&#127919; 本轮有效画像</div><div class="exp-text">泰语内容 + 真人试色 + 平价美妆 + 1万-10万粉</div></div>'+
+        '<div class="exp-block"><div class="exp-title">&#128172; 本轮有效话术</div><div class="exp-text">强调免费样品 + 长期合作 + 佣金收益</div></div>'+
+        '<div class="exp-block"><div class="exp-title">&#128683; 本轮低效方向</div><div class="exp-text">纯颜值展示类达人转化偏低</div></div>'+
+        '<div class="actions"><button class="act-btn primary">生成下一轮计划</button><button class="act-btn secondary">查看已同步内容</button><button class="act-btn secondary">手动调整</button><button class="act-btn secondary">导出复盘报告</button></div></div>'+
+
+        /* 新增模块五：品牌知识库成长记录 */
+        '<div class="module"><h4><span class="icon">&#129504;</span> 品牌记忆库 · 本轮新增</h4>'+
+        '<table class="knowledge-table"><tr><th>类型</th><th>本轮新增</th><th>累计积累</th></tr>'+
+        '<tr><td>达人画像</td><td class="kt-new">+12 条</td><td class="kt-total">68 条</td></tr>'+
+        '<tr><td>有效话术</td><td class="kt-new">+2 条</td><td class="kt-total">8 条</td></tr>'+
+        '<tr><td>低效方向</td><td class="kt-new">+1 条</td><td class="kt-total">4 条</td></tr>'+
+        '<tr><td>复投达人</td><td class="kt-new">+2 人</td><td class="kt-total">19 人</td></tr>'+
+        '</table>'+
+        '<div class="actions" style="margin-top:6px"><button class="act-btn primary">查看完整记忆库</button></div></div>';
+      break;
+  }
+  // build card navigation from module titles
+  buildCardNav();
+}
+
+function buildCardNav(){
+  const nav=document.getElementById('cardNav');if(!nav)return;
+  const modules=document.querySelectorAll('#rightBody .module h4');
+  if(modules.length===0){nav.innerHTML='';return;}
+  nav.innerHTML='';
+  modules.forEach((h4,i)=>{
+    const chip=document.createElement('span');
+    chip.className='cn-chip';
+    // extract text without edit button
+    let txt=h4.cloneNode(true);
+    const btns=txt.querySelectorAll('button');btns.forEach(b=>b.remove());
+    const spans=txt.querySelectorAll('span:not(.icon)');spans.forEach(s=>s.remove());
+    chip.textContent=txt.textContent.trim();
+    chip.onclick=()=>{
+      const mod=h4.closest('.module');
+      if(mod)mod.scrollIntoView({behavior:'smooth',block:'center'});
+    };
+    nav.appendChild(chip);
+  });
+}
+
+/* ========== EDITABLE ========== */
+function toggleEdit(id){
+  const m=document.getElementById(id);if(!m)return;
+  if(m.classList.contains('editing')){cancelEdit(id);return;}
+  m.classList.add('editing');
+  m.querySelectorAll('.mod-fields .value').forEach(v=>{
+    const inp=document.createElement('input');inp.type='text';inp.className='value-input';inp.value=v.textContent;inp.dataset.field=v.dataset.field;inp.dataset.orig=v.textContent;
+    v.replaceWith(inp);
+  });
+}
+function cancelEdit(id){
+  const m=document.getElementById(id);if(!m)return;m.classList.remove('editing');
+  m.querySelectorAll('.mod-fields .value-input').forEach(inp=>{
+    const s=document.createElement('span');s.className='value';s.dataset.field=inp.dataset.field;s.textContent=inp.dataset.orig;inp.replaceWith(s);
+  });
+}
+function confirmEdit(id){
+  const m=document.getElementById(id);if(!m)return;
+  const changes=[];
+  m.querySelectorAll('.mod-fields .value-input').forEach(inp=>{
+    const nv=inp.value.trim(),ov=inp.dataset.orig;
+    if(nv!==ov){const lb=inp.closest('.info-row')?.querySelector('.label')?.textContent||inp.dataset.field;changes.push({label:lb,from:ov,to:nv});}
+    // also update taskCtx
+    const f=inp.dataset.field,t=ctx(currentConv);
+    if(f&&t.hasOwnProperty(f))t[f]=nv;
+    const s=document.createElement('span');s.className='value';s.dataset.field=f;s.textContent=nv;inp.replaceWith(s);
+  });
+  m.classList.remove('editing');
+  if(changes.length>0){
+    const cl=changes.map(c=>'· '+c.label+'：'+c.from+' → '+c.to).join('\n');
+    const agent=currentAgent==='boss'?'goal':currentAgent;
+    setTimeout(()=>{addTyping(agent);setTimeout(()=>{removeTyping();
+      let response='收到你的修改：\n\n'+cl+'\n\n';
+      if(currentAgent==='goal'||currentAgent==='boss')response+='我会根据新的目标参数重新计算预算拆解和 GMV 预估。请补充毛利率和竞品信息以便更精准的预估。';
+      else if(currentAgent==='match')response+='我会按新条件重新搜索达人，预计筛选结果会有变化。请稍等。';
+      else if(currentAgent==='invite')response+='我会根据调整重新生成邀约文案。';
+      else response+='已记录变更，正在重新计算数据。';
+      addMsgLive('ai',response,agent);
+    },1000);},300);
+  }
+}
+
+/* auto resize */
+document.getElementById('chatInput').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px';});
+document.getElementById('homeInput').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px';});
+
+/* ========== UPLOAD ROW TOGGLE ========== */
+function toggleUploadRow(id){
+  const el=document.getElementById(id);
+  if(el)el.classList.toggle('show');
+}
+function toggleAllUploads(){
+  const rows=document.querySelectorAll('.upload-row');
+  const anyOpen=[...rows].some(r=>r.classList.contains('show'));
+  rows.forEach(r=>anyOpen?r.classList.remove('show'):r.classList.add('show'));
+}
+
+/* ========== TALENT MODAL ========== */
+function openTalentModal(){
+  const t=ctx(currentConv);
+  const talentData=[
+    {name:'Anna Beauty',platform:'TikTok',fans:'8.2万',avg:'1.5万',engage:'5.8%',score:91,risk:'低',reason:'泰语试色内容稳定',checked:true},
+    {name:'Mint Makeup',platform:'IG',fans:'3.1万',avg:'8千',engage:'4.9%',score:87,risk:'中',reason:'内容匹配但履约一般',checked:true},
+    {name:'Ploy Beauty',platform:'TikTok',fans:'5.6万',avg:'1.2万',engage:'6.2%',score:89,risk:'低',reason:'直播试色转化高',checked:true},
+    {name:'Belle Skin',platform:'TikTok',fans:'12万',avg:'2万',engage:'2.1%',score:72,risk:'中',reason:'粉丝大但互动偏低',checked:false},
+    {name:'Nana Lips',platform:'TikTok',fans:'4.3万',avg:'9千',engage:'5.1%',score:85,risk:'低',reason:'平价美妆测评活跃',checked:false},
+    {name:'Fern Glow',platform:'IG',fans:'2.8万',avg:'6千',engage:'4.5%',score:83,risk:'低',reason:'日常妆容种草型',checked:false},
+    {name:'Pim Cosmetics',platform:'TikTok',fans:'7.5万',avg:'1.3万',engage:'4.2%',score:80,risk:'中',reason:'直播带货为主',checked:false},
+    {name:'Oil Beauty',platform:'TikTok',fans:'1.9万',avg:'4千',engage:'6.8%',score:82,risk:'低',reason:'小众测评高互动',checked:false},
+    {name:'Soda Makeup',platform:'IG',fans:'6.1万',avg:'1.1万',engage:'3.9%',score:78,risk:'中',reason:'内容精致但更新慢',checked:false},
+    {name:'JennyThai',platform:'TikTok',fans:'9.4万',avg:'1.8万',engage:'3.5%',score:76,risk:'中',reason:'粉丝基数大转化待验证',checked:false},
+    {name:'Beau Glam',platform:'TikTok',fans:'3.6万',avg:'7千',engage:'5.5%',score:84,risk:'低',reason:'泰语好物分享稳定更新',checked:false},
+    {name:'Koy Review',platform:'IG',fans:'2.2万',avg:'5千',engage:'5.9%',score:81,risk:'低',reason:'真人试色风格自然',checked:false},
+    {name:'Mai Style',platform:'TikTok',fans:'5.0万',avg:'1.0万',engage:'4.3%',score:79,risk:'低',reason:'日常妆容教程型',checked:false},
+    {name:'Pear Beauty',platform:'TikTok',fans:'1.5万',avg:'3千',engage:'7.2%',score:80,risk:'低',reason:'超高互动长尾达人',checked:false},
+    {name:'Thai Glam',platform:'IG',fans:'11万',avg:'2.2万',engage:'2.8%',score:74,risk:'中',reason:'大粉丝但互动率一般',checked:false},
+  ];
+  let checkedCount=talentData.filter(d=>d.checked).length;
+  const body=document.getElementById('talentModalBody');
+  body.innerHTML='<div style="overflow-x:auto"><table class="data-table" style="font-size:12px"><tr><th style="width:30px"></th><th>达人</th><th>平台</th><th>粉丝</th><th>均播</th><th>互动率</th><th>匹配分</th><th>风险</th><th>推荐理由</th></tr>'+
+    talentData.map((d,i)=>'<tr><td><div class="cb'+(d.checked?' checked':'')+'" onclick="toggleTalentCb(this,'+i+')" id="tmcb'+i+'">'+(d.checked?'&#10003;':'')+'</div></td><td style="font-weight:500;color:var(--text)">'+d.name+'</td><td>'+d.platform+'</td><td>'+d.fans+'</td><td>'+d.avg+'</td><td>'+d.engage+'</td><td style="color:'+(d.score>=85?'var(--green)':'var(--yellow)')+';font-weight:600">'+d.score+'</td><td><span class="tag '+(d.risk==='低'?'green':'yellow')+'">'+d.risk+'</span></td><td style="font-size:10px;color:var(--text2)">'+d.reason+'</td></tr>').join('')+'</table></div>';
+  document.getElementById('tmCount').textContent='已选 '+checkedCount+' / '+talentData.length+' 位';
+  document.getElementById('talentModal').classList.add('show');
+  // store data for toggling
+  window._talentData=talentData;
+}
+function toggleTalentCb(el,idx){
+  const d=window._talentData;if(!d)return;
+  d[idx].checked=!d[idx].checked;
+  if(d[idx].checked){el.classList.add('checked');el.innerHTML='&#10003;';}
+  else{el.classList.remove('checked');el.innerHTML='';}
+  const count=d.filter(x=>x.checked).length;
+  document.getElementById('tmCount').textContent='已选 '+count+' / '+d.length+' 位';
+}
+function closeTalentModal(){document.getElementById('talentModal').classList.remove('show');}
+
+/* ========== QUICK PROMPTS ========== */
+(function(){
+  const POOL=[
+    '我想在马来西亚推广新品口红，预算5万，应该找多少达人？怎么分配预算？',
+    '马来西亚口红类目主要在哪些平台投放更合适？TikTok、Instagram、Shopee Live怎么选？',
+    '帮我找和 @Lisa 风格类似，但报价更低的达人',
+    '哪些达人已读未回？哪些报价了？哪些已经确认合作？',
+    '帮我总结下一轮达人选择、内容方向、预算分配的优化建议',
+    '这次投放的 ROI 和上次相比怎么样？哪类达人表现最好？',
+    '帮我生成一套针对美妆类泰国达人的邀约模板，语气轻松亲切'
+  ];
+  let pool=[...POOL],shown=[];
+
+  function pick3(){
+    if(pool.length<3){pool=[...POOL].filter(x=>!shown.slice(-3).includes(x));if(pool.length<3)pool=[...POOL];}
+    const result=[];
+    while(result.length<3&&pool.length>0){
+      const idx=Math.floor(Math.random()*pool.length);
+      result.push(pool.splice(idx,1)[0]);
+    }
+    shown.push(...result);
+    return result;
+  }
+
+  function render(items){
+    const container=document.getElementById('quickPrompts');
+    if(!container)return;
+    container.innerHTML='';
+    items.forEach(text=>{
+      const chip=document.createElement('button');
+      chip.className='qp-chip';
+      chip.textContent=text;
+      chip.onclick=()=>{
+        const inp=document.getElementById('homeInput');
+        inp.value=text;
+        inp.focus();
+        inp.setSelectionRange(text.length,text.length);
+        inp.style.height='auto';
+        inp.style.height=Math.min(inp.scrollHeight,120)+'px';
+      };
+      container.appendChild(chip);
+    });
+    const btn=document.createElement('button');
+    btn.className='qp-refresh';
+    btn.innerHTML='换一批 <span class="qp-icon">&#x21BB;</span>';
+    btn.onclick=()=>{
+      btn.classList.add('spinning');
+      setTimeout(()=>btn.classList.remove('spinning'),350);
+      render(pick3());
+    };
+    container.appendChild(btn);
+  }
+
+  // init on DOMContentLoaded
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',()=>render(pick3()));
+  } else {
+    render(pick3());
+  }
+})();
+
+/* ========== USER MENU & MEMORY PANEL ========== */
+(function(){
+  // ---- memory storage key ----
+  const MEM_KEY='influencer_memory_v1';
+
+  function loadMemory(){
+    try{ return JSON.parse(localStorage.getItem(MEM_KEY)||'{}'); }catch(e){ return {}; }
+  }
+  function persistMemory(data){
+    localStorage.setItem(MEM_KEY, JSON.stringify(data));
+  }
+
+  // ---- menu toggle ----
+  window.toggleUserMenu=function(e){
+    e && e.stopPropagation();
+    const menu=document.getElementById('userMenu');
+    const isOpen=menu.classList.contains('show');
+    if(isOpen){ menu.classList.remove('show'); }
+    else{
+      // reposition relative to sidebar width
+      const sb=document.querySelector('.sidebar');
+      const sbW=sb?sb.offsetWidth:220;
+      menu.style.left=Math.max(8,sbW-228)+'px';
+      menu.classList.add('show');
+    }
+  };
+  window.closeUserMenu=function(){
+    document.getElementById('userMenu').classList.remove('show');
+    // also close help submenu
+    document.getElementById('helpSubmenu').classList.remove('show');
+    document.getElementById('helpArrow').textContent='›';
+  };
+  // click outside to close
+  document.addEventListener('click',function(e){
+    const menu=document.getElementById('userMenu');
+    if(menu&&menu.classList.contains('show')&&!menu.contains(e.target)&&!e.target.closest('.sb-bottom')){
+      closeUserMenu();
+    }
+  });
+
+  // ---- help submenu ----
+  window.toggleHelpSubmenu=function(el){
+    const sub=document.getElementById('helpSubmenu');
+    const arr=document.getElementById('helpArrow');
+    const open=sub.classList.toggle('show');
+    arr.textContent=open?'⌄':'›';
+  };
+
+  // ---- memory panel ----
+  window.openMemoryPanel=function(){
+    closeUserMenu();
+    // populate fields from storage
+    const d=loadMemory();
+    document.getElementById('mem-company').value=d.company||'SHEGLAM';
+    document.getElementById('mem-industry').value=d.industry||'美妆';
+    document.getElementById('mem-talent').value=d.talent||'';
+    document.getElementById('mem-budget').value=d.budget||'';
+    document.getElementById('mem-name').value=d.agentName||'';
+    document.getElementById('mem-style').value=d.agentStyle||'';
+    document.getElementById('mem-philosophy').value=d.agentPhilosophy||'真诚地帮助，而非形式化地帮助';
+    document.getElementById('memoryOverlay').classList.add('show');
+  };
+  window.closeMemoryPanel=function(){
+    document.getElementById('memoryOverlay').classList.remove('show');
+  };
+  window.saveMemory=function(){
+    const data={
+      company:document.getElementById('mem-company').value.trim(),
+      industry:document.getElementById('mem-industry').value.trim(),
+      talent:document.getElementById('mem-talent').value.trim(),
+      budget:document.getElementById('mem-budget').value.trim(),
+      agentName:document.getElementById('mem-name').value.trim(),
+      agentStyle:document.getElementById('mem-style').value.trim(),
+      agentPhilosophy:document.getElementById('mem-philosophy').value.trim(),
+    };
+    persistMemory(data);
+    closeMemoryPanel();
+    // brief toast
+    const t=document.createElement('div');
+    t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:9px 20px;border-radius:10px;font-size:13px;z-index:500;animation:fadeUp .2s ease;pointer-events:none;';
+    t.textContent='记忆已保存 ✓';
+    document.body.appendChild(t);
+    setTimeout(()=>t.remove(),2200);
+  };
+})();
+</script>
+
+<!-- ===== COMMUNITY MODAL ===== -->
+<div class="comm-overlay" id="commOverlay" onclick="if(event.target===this)closeCommunity()">
+  <div class="comm-modal">
+    <div class="comm-header">
+      <span class="comm-title">社区</span>
+      <button class="comm-close" onclick="closeCommunity()">×</button>
+    </div>
+    <div class="comm-banner" id="commBanner">
+      <span class="comm-banner-text">🎉 达人建联推广大使招募，赢实习解锁专属好礼！</span>
+      <button class="comm-banner-close" onclick="document.getElementById('commBanner').style.display='none'">×</button>
+    </div>
+    <div class="comm-tabs">
+      <div class="comm-tab active" onclick="switchCommTab(this)">推荐</div>
+      <div class="comm-tab" onclick="switchCommTab(this)">新手教学</div>
+      <div class="comm-tab" onclick="switchCommTab(this)">最热</div>
+      <div class="comm-tab" onclick="switchCommTab(this)">最新</div>
+      <div class="comm-tab" onclick="switchCommTab(this)">我发布的</div>
+      <div class="comm-tab" onclick="switchCommTab(this)">我点赞的</div>
+    </div>
+    <div class="comm-toolbar">
+      <div class="comm-cats">
+        <div class="comm-cat active" onclick="switchCommCat(this)">全部</div>
+        <div class="comm-cat" onclick="switchCommCat(this)">官方公告</div>
+        <div class="comm-cat" onclick="switchCommCat(this)">经验技巧</div>
+        <div class="comm-cat" onclick="switchCommCat(this)">产品建议</div>
+        <div class="comm-cat" onclick="switchCommCat(this)">问题反馈</div>
+        <div class="comm-cat" onclick="switchCommCat(this)">其他</div>
+      </div>
+      <div class="comm-search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="搜索话题">
+      </div>
+      <button class="comm-post-btn">+ 发布帖子</button>
+    </div>
+    <div class="comm-body" id="commBody"></div>
+  </div>
+</div>
+
+<script>
+/* ===== CASE GALLERY ===== */
+(function(){
+  const CASES=[
+    {
+      id:'estee',
+      brand:'雅诗兰黛',
+      type:'达人招募海报',
+      title:'达人招募\n海报模版',
+      shortTitle:'做一份和雅诗兰黛一样的达人招募海报',
+      desc:'适合新品冷启动',
+      previewDesc:'参考雅诗兰黛高端美妆调性，生成一份专业达人招募海报，包含品牌故事、合作权益、报名入口。',
+      tags:['招募海报','高端美妆','冷启动参考'],
+      bg:'linear-gradient(140deg,#1a1a2e 0%,#16213e 40%,#0f3460 100%)',
+      accentColor:'#e8c97e',
+      btnText:'🚀 免费生成我的招募海报',
+      prompt:'帮我做一份和雅诗兰黛一样的达人招募海报',
+    },
+    {
+      id:'deli',
+      brand:'得力',
+      type:'预算拆解方案',
+      title:'5万元预算\n投放方案',
+      shortTitle:'像得力一样拆解 5 万元预算',
+      desc:'适合预算规划参考',
+      previewDesc:'以得力品牌为参考，将 5 万元达人投放预算精细拆解为分层达人配比、渠道分配、ROI 目标等完整方案。',
+      tags:['预算拆解','B2C品牌','性价比打法'],
+      bg:'linear-gradient(140deg,#0d1b2a 0%,#1b4332 45%,#2d6a4f 100%)',
+      accentColor:'#74c69d',
+      btnText:'🚀 免费生成我的预算方案',
+      prompt:'像得力一样拆解5万元预算，制定达人投放方案',
+    },
+    {
+      id:'florasis',
+      brand:'花西子',
+      type:'新品种草海报',
+      title:'新品种草\n达人招募',
+      shortTitle:'做一份像花西子一样的新品种草达人招募海报',
+      desc:'适合东方美学风格品牌',
+      previewDesc:'借鉴花西子东方美学审美，生成一份新品种草达人招募海报，强调文化故事感与内容共创方向。',
+      tags:['种草海报','东方美学','新品上市'],
+      bg:'linear-gradient(140deg,#2d1b33 0%,#6b2d4f 45%,#c9657a 100%)',
+      accentColor:'#f4c2c2',
+      btnText:'🚀 免费生成我的种草海报',
+      prompt:'做一份像花西子一样的新品种草达人招募海报',
+    },
+    {
+      id:'anker',
+      brand:'Anker',
+      type:'出海预算方案',
+      title:'美国市场\n10万元方案',
+      shortTitle:'像安克一样拆解美国市场 10 万元投放预算',
+      desc:'适合品牌出海参考',
+      previewDesc:'参考 Anker 出海打法，将 10 万元美国市场达人预算按平台（YouTube / TikTok / Instagram）和达人层级精细拆解。',
+      tags:['出海投放','美国市场','科技品牌'],
+      bg:'linear-gradient(140deg,#0a0a0a 0%,#1a1a2e 45%,#16213e 100%)',
+      accentColor:'#4fc3f7',
+      btnText:'🚀 免费生成我的出海方案',
+      prompt:'像安克一样拆解美国市场10万元达人投放预算',
+    },
+  ];
+
+  let currentCase=null;
+
+  function renderCards(){
+    const scroll=document.getElementById('caseScroll');
+    if(!scroll)return;
+    scroll.innerHTML=CASES.map(c=>`
+      <div class="case-card" onclick="openCasePreview('${c.id}')">
+        <div class="case-poster" style="background:${c.bg}">
+          <span class="case-brand-tag">${c.brand}</span>
+          <span class="case-free-tag">免费</span>
+          <div class="case-info">
+            <div class="case-info-title" style="white-space:pre-line">${c.title}</div>
+            <div class="case-info-desc">${c.desc}</div>
+          </div>
+        </div>
+        <div class="case-card-footer">
+          <span class="case-card-type">${c.type}</span>
+          <span class="case-card-cta">立即复刻 ›</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.openCasePreview=function(id){
+    const c=CASES.find(x=>x.id===id);
+    if(!c)return;
+    currentCase=c;
+    document.getElementById('casePreviewPoster').style.background=c.bg;
+    document.getElementById('casePreviewBrand').textContent=c.brand;
+    document.getElementById('casePreviewBrand').style.color=c.accentColor;
+    document.getElementById('casePreviewBrand').style.borderColor='rgba(255,255,255,.25)';
+    document.getElementById('casePreviewLabel').textContent=c.type;
+    document.getElementById('casePreviewTitle').textContent=c.shortTitle;
+    document.getElementById('casePreviewDesc').textContent=c.previewDesc;
+    const feats=document.getElementById('casePreviewFeatures');
+    feats.innerHTML=c.tags.map(t=>`<span class="case-preview-feature">${t}</span>`).join('');
+    document.getElementById('casePreviewBtn').textContent=c.btnText;
+    document.getElementById('caseOverlay').classList.add('show');
+  };
+  window.closeCasePreview=function(){
+    document.getElementById('caseOverlay').classList.remove('show');
+    currentCase=null;
+  };
+  window.onCaseGenerate=function(){
+    if(!currentCase)return;
+    closeCasePreview();
+    // fill home input and submit
+    const inp=document.getElementById('homeInput');
+    if(inp){
+      inp.value=currentCase.prompt;
+      inp.style.height='auto';
+      inp.style.height=inp.scrollHeight+'px';
+      inp.focus();
+      // auto-submit after brief flash
+      setTimeout(()=>homeSubmit(),200);
+    }
+  };
+
+  // render when DOM ready
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',renderCards);
+  } else {
+    renderCards();
+  }
+})();
+
+/* ===== COMMUNITY ===== */
+const COMM_POSTS=[
+  {pin:true,newbie:true,cat:'官方公告',title:'「达人建联许愿池」活动来啦！',body:'想要专属插件？期待实用功能？快来帖子下方许愿，你的创意将被 pick！活动内容 1.许愿方向：插件许愿：明确写下想要的插件名称 + 核心用途（如"想要批量处理图片的插件，方便快速修图"） 功能许愿：说明希望新增 / 优化的功能 + 使用场景（如"希望新增插件自定义功能，方便自定义插件"）2...',author:'达人建联官方',avatar:'官',views:4231,comments:271,likes:83},
+  {cat:'其他',title:'求助各位大佬们。怎么替换整套系统的UI样式风格？',body:'让小助手搭建了一个简单小系统，但是他出来的样式特别的死板，怎么调整UI，有没有什么方法，比如更改布局、颜色等等。',author:'夕暮记忆',avatar:'夕',views:4,comments:0,likes:0},
+  {cat:'经验技巧',title:'【米乐】Agent智能体协同平台，可以自定义创建智能体，超级应用太强大了，这UI绝了，太赞了，太好看了',body:'可以创建单个智能体，也可以做成多智能体协同，太强了，还能生成小龙虾SKILL技能包超炫酷的UI界面，太震感了，首页就是网站的门面，这也太好看了吧在线体验：达人建联 给个赞支持一下嗦！',author:'米乐（AI研究生）',avatar:'米',views:13,comments:1,likes:1},
+  {cat:'产品建议',title:'介绍一下新应用记得留言我看到会改版的',body:'这里展示社区中用户发布的最新产品建议和使用心得，欢迎分享你的达人建联使用体验！',author:'社区用户',avatar:'用',views:8,comments:2,likes:5},
+  {cat:'经验技巧',title:'达人建联实战指南：如何用AI快速找到高转化达人？',body:'分享一些在使用达人建联过程中积累的经验。核心技巧是先定好目标市场和产品特性，再让AI匹配画像，最后结合历史ROI数据筛选复投达人，效率提升了3倍以上。',author:'投放老司机',avatar:'投',views:156,comments:23,likes:48},
+  {cat:'问题反馈',title:'邀约发送后状态一直是"待确认"，是什么原因？',body:'我按照流程生成了邀约文案并发送，但是达人列表里面状态一直显示"待确认"，没有变化。请问是需要手动更新吗，还是有什么我操作不对的地方？',author:'新手小白',avatar:'新',views:32,comments:7,likes:2},
+];
+function renderCommPosts(){
+  const body=document.getElementById('commBody');
+  body.innerHTML=COMM_POSTS.map((p,i)=>`
+    <div class="comm-post">
+      <div class="comm-post-top">
+        ${p.pin?'<span class="comm-pin">置顶</span>':''}
+        ${p.newbie?'<span class="comm-new">新手引导</span>':''}
+        <span class="comm-meta-tag">${p.cat}</span>
+      </div>
+      <div class="comm-post-title">${p.title}</div>
+      <div class="comm-post-body">${p.body}</div>
+      <div class="comm-post-meta">
+        <div class="comm-author">
+          <div class="comm-author-avatar">${p.avatar}</div>
+          <span>${p.author}</span>
+        </div>
+        <span style="color:var(--border2)">|</span>
+        <div class="comm-stat"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>${p.views}</div>
+        <div class="comm-stat"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${p.comments}</div>
+        <div class="comm-stat"><svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/></svg>${p.likes}</div>
+      </div>
+    </div>
+  `).join('');
+}
+window.openCommunity=function(){
+  document.getElementById('commOverlay').classList.add('show');
+  renderCommPosts();
+};
+window.closeCommunity=function(){
+  document.getElementById('commOverlay').classList.remove('show');
+};
+window.switchCommTab=function(el){
+  document.querySelectorAll('.comm-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+};
+window.switchCommCat=function(el){
+  document.querySelectorAll('.comm-cat').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+};
+</script>
+</body>
+</html>
